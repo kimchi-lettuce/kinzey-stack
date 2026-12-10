@@ -1,0 +1,35 @@
+{
+  "$comment": "Canonical versions for every app on this stack. Update here first, then apply to each app and record why in DECISIONS.md. `runtime`, `ui` and `build` are what apps actually install; `candidates` is what they do not.",
+  "stackVersion": "0.1.0",
+  "appliesTo": [
+    "christ-online",
+    "life-portal"
+  ],
+  "runtime": {
+    "solid-js": "2.0.5",
+    "@solidjs/web": "2.0.5",
+    "convex": "1.46.0",
+    "better-auth": "~1.6.33",
+    "@convex-dev/better-auth": "0.12.5",
+    "effect": "4.0.1",
+    "@effect/platform-node": "4.0.1"
+  },
+  "candidates": {
+    "$comment": "Looked at, not adopted. Pinned so that if one ever lands, both apps adopt the same version. No app installs these and nothing in `runtime` depends on them; see the DECISIONS.md entry for the revisit trigger on each. `@effect/atom-solid` belongs in this class too but has no pin, because the Atom decision rejected it without choosing a version.",
+    "@confect/core": "10.0.0",
+    "@confect/server": "10.0.0",
+    "@confect/cli": "10.0.0"
+  },
+  "ui": {
+    "@kobalte/core": "2.1.0",
+    "tailwindcss": "4.3.5",
+    "@tailwindcss/vite": "4.3.5"
+  },
+  "build": {
+    "vite": "8.4.1",
+    "@solidjs/vite-plugin": "3.0.1",
+    "@tanstack/solid-router": "2.0.0-rc.12",
+    "@tanstack/router-plugin": "^1.168.42",
+    "typescript": "npm:@typescript/typescript6@6.0.2"
+  }
+}

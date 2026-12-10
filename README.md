@@ -1,0 +1,46 @@
+# @kinzey/stack
+
+The shared application stack for my SolidJS + Convex apps. One place to change how they are built, without making them one project.
+
+Currently applies to **christ-online** and **life-portal**.
+
+## What lives here
+
+| Path | What it is |
+| --- | --- |
+| `src/convex-client.tsx` | Convex client, provider, `useQuery`, auth token fetcher |
+| `src/auth-client.ts` | Better Auth client + the cross-domain storage helper |
+| `src/convex-provider.tsx` | The app-level provider component |
+| `src/vite.config.ts` | `createViteConfig()` — the shared build pipeline |
+| `src/tsconfig.base.json` | Base compiler options |
+| `stack.json` | Canonical version set for every app |
+| `DECISIONS.md` | This stack's decision log |
+
+## What does not live here
+
+- **Design tokens or brand.** Each product owns its look. ChristOnline is warm paper and steel blue; Life Portal is dark. Only the *names* are worth agreeing on.
+- **Anything app-specific.** `convex/` schema and domains, routes, components, product docs.
+
+## Status
+
+**Wired into both apps.** ChristOnline and Life Portal import `convex-client`, `auth-client`, and the Convex provider from here; their local copies are deleted. Both apps also declare `optimizeDeps.exclude: ["@kinzey/stack"]` and a `server.fs.allow` entry for this directory, because the package ships TypeScript source and is linked from outside their checkouts.
+
+Both apps currently depend on it by relative `link:` path, which works on the author's machine and nowhere else. **Before either app is committed with this wiring, publish the package or move it to a git dependency** — otherwise a fresh clone cannot install.
+
+Still local to each app, deliberately:
+
+- `vite.config.ts` — the `createViteConfig()` factory here is **not** used yet. A linked package resolves its plugin imports from its own `node_modules`, which is how two Vite copies end up driving one build. The factory becomes usable once the package is published and its tooling is installed as real dependencies.
+- `tsconfig.json` — each app keeps its own, because the `convex/*` path differs per repo.
+- `utils.ts` (`cn`) — too small to be worth a package boundary.
+
+## Keeping versions in sync
+
+`stack.json` is the record. `DECISIONS.md` is the reason.
+
+To move a version: change it in `stack.json`, apply it to each app, and add a dated entry to `DECISIONS.md` **only if the move is a decision** — a bump that just tracks a patch release can skip the log.
+
+Enforced sync (pnpm config dependencies + catalogs) is not set up. It requires the package to come from an npm registry, which is not worth the plumbing yet. See `DECISIONS.md` → "Separate repos sharing one package".
+
+## The decision rule
+
+If a decision would change how any *other* app on this stack builds, it belongs in `DECISIONS.md` here. Otherwise it belongs in the app's own log. App decisions that rest on a stack decision link here instead of restating it.

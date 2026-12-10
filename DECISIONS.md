@@ -1,0 +1,74 @@
+# Stack decisions
+
+Dated decisions about the shared stack. Newest first. Same format as the app logs.
+
+**The rule for what belongs here:** if a decision would change how any *other* app on this stack builds, it is a stack decision. Product decisions stay in their own repo and link here.
+
+## 2026-12-10 — Every app ships a `verify` command, or agents cannot be trusted with UI work
+
+- **Decision:** Every app on this stack exposes `pnpm verify` with a fixed minimum surface — `doctor`, `snapshot`, `screenshot`, `console`, plus named flows for its real journeys — so any agent can start the app, drive the actual screens and read evidence back. Only the surface and the obligation are shared; the driver, the routes and the flows are per app. The browser layer is `agent-browser`, a globally installed CLI, not a dependency of any app.
+- **Why:** Verification is the bottleneck that sits above parallelism. An agent that cannot see the result of its own change leaves a human as the serial verifier, so more workers buys more unreviewed diffs rather than more shipped work — naive parallelization just produces slop faster. A fixed surface also means an agent moves between apps without relearning how to look at one, and that "done" arrives with evidence attached instead of an opinion. This is the rung that unlocks many agents; the reverse order does not hold.
+- **Minimum surface:** `doctor` reports the environment and names what is missing; `snapshot` returns the accessibility tree; `screenshot` saves a PNG; `console` returns errors from a fresh load; `flow <name>` asserts on a pathname or a count, not on pixels; `report` runs all of it and writes a file. Exit codes are meaningful: 0 pass, 1 failure, 2 environment problem.
+- **What is deliberately not shared:** the flows, the routes, the account a flow signs in as. Those are product. A shared driver becomes one file holding two apps' journeys, and the first divergence makes it unreadable.
+- **Not yet a rule:** CI wiring. `agent-browser` is a global CLI on the author's machine, so this gates agents, not pull requests. Playwright still owns anything that must run in CI.
+- **First adopter:** ChristOnline — `pnpm verify`, `scripts/verify.mjs`, `docs/technical/feature-map.md`, and `pnpm check:design` for the rules that are cheaper to enforce than to describe. Life Portal conforms when its next UI change needs it, not as a retro-fit rewrite.
+
+## 2026-12-10 — Effect is kept; Confect is not adopted
+
+- **Decision:** `effect` 4.0.1 and `@effect/platform-node` 4.0.1 stay in `stack.json` `runtime`. `@confect/core`, `@confect/server` and `@confect/cli` move to `candidates` at 10.0.0. No app installs Confect; ChristOnline's three `@confect/*` entries are removed from its `package.json` and Life Portal's were already removed. The backend standard prescribes plain `convex/server` plus `convex/values`, and Effect schemas where a service owns the shape.
+- **Why:** Confect is an authoring idiom over plain Convex that no code in any of the three repos has ever imported — it was installed, pinned as canonical and never exercised. Effect is the part with the value: typed effects, services, interruption and retries. Keeping a second authoring layer above `convex/server` for CRUD-shaped work adds ceremony with no demonstrated payoff, and it makes a framework choice for every domain instead of the ones that need it.
+- **Revisit trigger:** a genuinely pipeline-shaped domain — fetch, filter, score, with retries, external services and interruption. Life Portal's property hunter is the first candidate. A CRUD ledger or member-bounded CRUD is not: the ceremony costs more than the typing buys.
+- **Kept, not yet exercised:** Effect has zero imports in all three repos. What is undemonstrated is not Confect compatibility; it is how Effect services are actually composed inside Convex actions under this stack. Anyone reading `runtime` should take `effect` as wanted and unproven, not as a working pattern to copy.
+- **Checked and dismissed:** the claim that Confect drags React into a Solid app. In the lockfile React appears as a peer context of `convex@1.46.0(react@19.3.1)` and `better-auth(react@19.3.1)`, so it comes from Convex and Better Auth, and a `@confect+server@…_react@…` store path only reflects the peer context it inherited. Confect's own footprint is ~3.5MB, which is not a reason to remove it; the reason is that nobody has run it. `effect` at 53MB of a 387MB `node_modules` is kept because the owner wants it, and that is a cost decision, not a technical one.
+- **Supersedes:** `christ-online/docs/technical/decisions.md` → “2026-10-09 — Confect-first Convex domain modules”. That entry is marked superseded in place; its app-specific parts (member-bounded reads, domain names provisional until the product language settles) stay there, because they are not stack-shaped. The `convex/domains/<domain>/` *layout* is a separate decision and survives this one: it needs no dependency, and both apps are small enough to adopt it now.
+
+## 2026-12-10 — Kobalte for accessible primitives, not hand-rolled
+
+- **Decision:** Accessible primitives (dialog, menu, tabs, text field, tooltip) come from `@kobalte/core` 2.1.x. We build our own components on top of it and style them from our tokens.
+- **Why:** `@kobalte/core@2.1.0` is stable and peers on `solid-js ^2.0.0`, so the earlier objection — that the Solid 2 build was alpha and pinned an exact RC — no longer applies. Focus traps, menu keyboard navigation, and correct aria wiring are genuinely fiddly, and hand-rolling them buys nothing. Verified against the lockfile: Kobalte 2.1.0 resolves against `solid-js` 2.0.5.
+- **Considered and rejected:** Hand-rolling on native `<dialog>` and the Popover API (no dependency, but we would own focus and keyboard behaviour forever, and it would diverge from how Macro — our design reference — is built).
+- **Supersedes:** the 2026-11-07 entry "Design system is tokens and recipes, not a component library" in `christ-online/docs/technical/decisions.md`. That reasoning was correct when Kobalte was alpha; it is not correct now. The entry is marked superseded in place and the replacement there is dated and titled to match this one, so either log resolves to the other.
+
+## 2026-12-10 — No state management library
+
+- **Decision:** No Atom, nanostores, Jotai, or similar. State uses Solid's own primitives, with module-level state where it must outlive a component (`createRoot(() => createSignal(...))`).
+- **Why:** Solid 2 put async into the reactive graph. `createMemo(() => fetchUser(id()))` is an ordinary computation; `<Loading>` replaces `Suspense`; `isPending` reports an in-flight refetch; `refresh`/`affects` force recompute after a server write; `createOptimisticStore` + `action()` handle optimistic updates. Nearly every argument for a state library is already true of the runtime.
+- **Considered and rejected:** `@effect/atom-solid` (peers on `effect ^4.2.1`, so it also forces an Effect bump off `4.0.1`; its remaining advantage — registry-scoped state readable outside components — is worth three lines of `createRoot`). Revisit only if something concrete needs Effect-native state with services and interruption.
+
+## 2026-12-10 — Apps target Solid 2.0.5 (stable, not RC)
+
+- **Decision:** Every app on this stack runs `solid-js` / `@solidjs/web` `2.0.5`.
+- **Why:** Solid 2 reached stable on 2026-11-17. Staying on an RC has no upside, and `@kobalte/core` 2.x requires `solid-js ^2.0.0` — a prerelease does not satisfy that range.
+- **Considered and rejected:** Staying on `2.0.0-rc.14` until something forced a move. It would have blocked Kobalte for no benefit.
+
+## 2026-12-10 — Separate repos sharing one package, not a monorepo
+
+- **Decision:** Each product keeps its own repo. The shared parts move into this package, which apps depend on at a pinned version.
+- **Why:** The products have different owners and release cadence — one is shared with a collaborator, the others are personal. A monorepo would sync versions automatically but couple the products. Extracting the shared surface keeps both properties that matter: independent deployment, and one place to change the stack.
+- **Considered and rejected:** One monorepo (automatic version sync, but couples unrelated products); per-repo templates (drift immediately); a `stack-sync` script rewriting each `package.json` (machinery to maintain, and it makes the developer look like the author of a version bump they did not decide).
+- **Open:** enforced version sync needs `pnpm` config dependencies, which must come from an npm registry. Deferred until drift actually costs time.
+
+## 2026-12-10 — Design tokens are per product, not shared
+
+- **Decision:** This package ships no colour or brand values. Each app owns its own tokens.
+- **Why:** Tokens are brand. ChristOnline is warm paper and steel blue; Life Portal is dark. Sharing values would force them to agree on something that is not shared. What is worth aligning is the *contract* — names like `surface`, `ink`, `edge`, `control`.
+- **Considered and rejected:** A shared token package, which would have made every product look the same and made one product's rebrand another product's breaking change.
+- **More detail:** [TOKENS.md](TOKENS.md) holds the shared name contract — surfaces, content, edges, states, accent, status, geometry, elevation, type. Names are shared; values are not. Chart colour is explicitly out of scope until two products need it.
+
+## 2026-11-07 — Browser-only SPA with direct Convex data
+
+- **Decision:** Apps on this stack ship as browser-only Solid SPAs. Product queries and mutations call Convex directly from the browser.
+- **Why:** Convex already owns persistence, validation, auth, and realtime. A second app-server hop for ordinary data adds a runtime boundary without adding value.
+- **Considered and rejected:** SSR (no current need); routing every product call through server functions (recreates the hop).
+
+## 2026-11-07 — Cross-domain Better Auth
+
+- **Decision:** Better Auth runs on Convex `http.ts` and uses its cross-domain client plugin. The SPA obtains the Convex JWT via `authClient.convex.token()`.
+- **Why:** The app and the auth service are different origins, so browser cookies alone cannot carry the session.
+- **Considered and rejected:** A generic auth proxy (leaves an avoidable app-server dependency); storing raw tokens by hand (bypasses the supported package).
+
+## 2026-11-07 — One shared Convex client
+
+- **Decision:** Each app reuses a single Convex client, attaching that request's own login token before a call and sending mutations immediately.
+- **Why:** A fresh client per call wasted work; sharing one without per-request tokens could send one person's login with another person's data.
+- **More detail:** `src/convex-client.tsx`

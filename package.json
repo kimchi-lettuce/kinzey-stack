@@ -1,0 +1,57 @@
+{
+  "name": "@kinzey/stack",
+  "version": "0.1.0",
+  "description": "The shared SolidJS + Convex application stack for Kinzey's apps.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./convex-client": "./src/convex-client.tsx",
+    "./auth-client": "./src/auth-client.ts",
+    "./convex-provider": "./src/convex-provider.tsx",
+    "./vite": "./src/vite.config.ts",
+    "./tsconfig": "./src/tsconfig.base.json",
+    "./stack.json": "./stack.json",
+    "./DECISIONS.md": "./DECISIONS.md",
+    "./TOKENS.md": "./TOKENS.md"
+  },
+  "files": [
+    "src",
+    "TOKENS.md",
+    "stack.json",
+    "DECISIONS.md",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "@convex-dev/better-auth": "^0.12.5",
+    "@solidjs/web": "^2.0.0",
+    "better-auth": "^1.6.33",
+    "convex": "^1.46.0",
+    "solid-js": "^2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@solidjs/vite-plugin": {
+      "optional": true
+    },
+    "@tailwindcss/vite": {
+      "optional": true
+    },
+    "@tanstack/router-plugin": {
+      "optional": true
+    },
+    "tailwindcss": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "3.0.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@tanstack/router-plugin": "^1.168.42",
+    "@types/node": "26.6.11",
+    "tailwindcss": "4.3.5",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "vite": "8.4.1"
+  }
+}
