@@ -4,6 +4,14 @@ Dated decisions about the shared stack. Newest first. Same format as the app log
 
 **The rule for what belongs here:** if a decision would change how any *other* app on this stack builds, it is a stack decision. Product decisions stay in their own repo and link here.
 
+## 2026-12-10 — The stack is consumed by relative link while both apps are developed together
+
+- **Decision:** ChristOnline and Life Portal depend on `@kinzey/stack` as `link:../../../stack`. The repository is private at `github.com/kimchi-lettuce/kinzey-stack` and exists for versioning and backup, not yet as an installable dependency. A clone of either app needs the sibling checkout at `../stack`.
+- **Why:** both apps are edited alongside this package in the same sessions. A published or git dependency turns a one-file edit into a version bump, a publish and a reinstall, which is the opposite of why this package exists. The link is what keeps "one place to change how they are built" true.
+- **Consequence, stated plainly:** a fresh clone of either app fails `pnpm install` without `../stack`, and the failure does not name the cause. ChristOnline's README now makes the clone step explicit. The package ships TypeScript source, which is also why each app needs `optimizeDeps.exclude` and a `server.fs.allow` entry for this directory.
+- **Before this changes:** publish to a registry, or switch to a `git+https://` dependency. A git dependency removes the `fs.allow`/`optimizeDeps` workarounds and makes a clone self-sufficient, but loses live editing across repos.
+- **Revisit trigger:** a second machine, CI, or any collaborator who is not editing all three repos at once.
+
 ## 2026-12-10 — Every app ships a `verify` command, or agents cannot be trusted with UI work
 
 - **Decision:** Every app on this stack exposes `pnpm verify` with a fixed minimum surface — `doctor`, `snapshot`, `screenshot`, `console`, plus named flows for its real journeys — so any agent can start the app, drive the actual screens and read evidence back. Only the surface and the obligation are shared; the driver, the routes and the flows are per app. The browser layer is `agent-browser`, a globally installed CLI, not a dependency of any app.
