@@ -23,7 +23,7 @@
  */
 
 import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -49,7 +49,7 @@ export function createVerify(config) {
     routes = { "/": "home" },
     flows = {},
     account = {},
-    port = 3000,
+    port,
     session,
     marker,
   } = config;
@@ -123,7 +123,27 @@ export function createVerify(config) {
     throw new Error(`timed out waiting for ${label}; last saw: ${last}`);
   }
 
-  const open = (route = "/") => ab("open", `${BASE}${route}`);
+  /** Last few lines of the dev server's own output, for a failure message. */
+  function devLogTail(lines = 8) {
+    if (!devLog) return "";
+    try {
+      return readFileSync(devLog, "utf8").trim().split("\n").slice(-lines).join("\n");
+    } catch {
+      return "";
+    }
+  }
+
+  async function open(route = "/") {
+    try {
+      return ab("open", `${BASE}${route}`);
+    } catch (error) {
+      const tail = devLogTail();
+      if (/CONNECTION_REFUSED|ERR_/i.test(error.message) && tail) {
+        throw new Error(`${error.message}\n\n— ${devLog}\n${tail}`);
+      }
+      throw error;
+    }
+  }
 
   async function pathname() {
     const out = ab("eval", "location.pathname");
@@ -170,6 +190,7 @@ export function createVerify(config) {
   // -- dev server -----------------------------------------------------------
 
   let startedServer = null;
+  let devLog = null;
 
   async function serverIsUp() {
     try {
@@ -207,8 +228,15 @@ export function createVerify(config) {
 
     const devArgs = dev.args.map((a) => String(a).replace("{port}", String(PORT)));
     if (!JSON_OUT) console.log(`${c.dim}starting ${dev.command} ${devArgs.join(" ")}…${c.off}`);
+    // Keep the server's output. Discarding it turns "the server died" into
+    // ERR_CONNECTION_REFUSED with no cause, which is exactly the wrong shape of
+    // error to hand an agent.
+    mkdirSync(OUT_DIR, { recursive: true });
+    devLog = join(OUT_DIR, "dev-server.log");
+    const fd = openSync(devLog, "a");
     // Detached, so the whole pnpm → vite tree dies as one group.
-    startedServer = spawn(dev.command, devArgs, { cwd: root, detached: true, stdio: "ignore", env: { ...process.env } });
+    startedServer = spawn(dev.command, devArgs, { cwd: root, detached: true, stdio: ["ignore", fd, fd], env: { ...process.env } });
+    closeSync(fd);
     await until("the dev server to answer", serverIsUp, { timeout: 90_000, interval: 700 });
   }
 
@@ -245,6 +273,22 @@ export function createVerify(config) {
     for (const [key, value] of Object.entries(config.requiredEnv || {})) {
       const resolved = process.env[key] || readEnv(root, key);
       ok = record(key, Boolean(resolved), resolved ? "set" : value) && ok;
+    }
+
+    // A variable can be set and still point somewhere that is down, which
+    // surfaces later as an auth error and sends you looking in the wrong place.
+    for (const [key, path] of Object.entries(config.requiredUrls || {})) {
+      const base = (process.env[key] || readEnv(root, key) || "").replace(/\/$/, "");
+      if (!base) {
+        ok = record(key, false, "unset — cannot check reachability") && ok;
+        continue;
+      }
+      try {
+        const res = await fetch(`${base}${path}`, { signal: AbortSignal.timeout(5000) });
+        ok = record(`${key} reachable`, res.ok, `${base}${path} → ${res.status}`) && ok;
+      } catch (error) {
+        ok = record(`${key} reachable`, false, `${base}${path} → ${error.message}`) && ok;
+      }
     }
 
     if (up && ours) {
@@ -293,10 +337,38 @@ export function createVerify(config) {
     return problems.length === 0 ? 0 : 1;
   }
 
+  /**
+   * Fill a field and confirm the value stuck. Chrome re-runs autofill over a
+   * focused field, and a saved credential from a previous session can win over
+   * what you just typed — which reads as a wrong-password bug. The fallback sets
+   * the value through the native setter and fires `input`, which is what a
+   * controlled component listens for.
+   */
+  async function fill(selector, value) {
+    ab("fill", selector, value);
+    if (ab("get", "value", selector) === value) return;
+
+    ab(
+      "eval",
+      `(() => {
+        const el = document.querySelector(${JSON.stringify(selector)});
+        if (!el) throw new Error("no element for ${selector}");
+        const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+        Object.getOwnPropertyDescriptor(proto, "value").set.call(el, ${JSON.stringify(value)});
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        return el.value;
+      })()`,
+    );
+
+    const got = ab("get", "value", selector);
+    if (got !== value) throw new Error(`could not set ${selector}: wanted "${value}", field holds "${got}"`);
+  }
+
   /** What a flow gets: the browser, and the checks that are easy to get wrong. */
   const ctx = {
     ab,
     open,
+    fill,
     pathname,
     count,
     until,
