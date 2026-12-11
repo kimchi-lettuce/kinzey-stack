@@ -9,10 +9,11 @@
     "solid-js": "2.0.5",
     "@solidjs/web": "2.0.5",
     "convex": "1.46.0",
-    "better-auth": "~1.6.33",
-    "@convex-dev/better-auth": "0.12.5",
+    "better-auth": "1.7.30",
+    "@convex-dev/better-auth": "0.13.1",
     "effect": "4.0.1",
-    "@effect/platform-node": "4.0.1"
+    "@effect/platform-node": "4.0.1",
+    "@better-auth/passkey": "1.7.30"
   },
   "candidates": {
     "$comment": "Looked at, not adopted. Pinned so that if one ever lands, both apps adopt the same version. No app installs these and nothing in `runtime` depends on them; see the DECISIONS.md entry for the revisit trigger on each. `@effect/atom-solid` belongs in this class too but has no pin, because the Atom decision rejected it without choosing a version.",

@@ -1,4 +1,5 @@
 import { createAuthClient } from "better-auth/client";
+import type { BetterAuthClientPlugin } from "better-auth";
 import {
   convexClient,
   crossDomainClient,
@@ -14,6 +15,22 @@ export const authClient = createAuthClient({
   baseURL,
   plugins: [convexClient(), crossDomainClient()],
 });
+
+/**
+ * Build a client with app-specific plugins added.
+ *
+ * Better Auth fixes its plugin set at construction, so an app cannot bolt
+ * `passkeyClient()` onto the shared instance. Without this factory each app
+ * would copy the `baseURL` plus the two Convex plugins above, and that copy is
+ * exactly the drift the stack exists to prevent. `authClient` stays the plain
+ * default, so existing apps are unaffected.
+ */
+export function createAppAuthClient(extraPlugins: BetterAuthClientPlugin[] = []) {
+  return createAuthClient({
+    baseURL,
+    plugins: [convexClient(), crossDomainClient(), ...extraPlugins],
+  });
+}
 
 const betterAuthStoragePrefix = "better-auth_";
 

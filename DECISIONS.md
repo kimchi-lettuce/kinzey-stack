@@ -4,6 +4,16 @@ Dated decisions about the shared stack. Newest first. Same format as the app log
 
 **The rule for what belongs here:** if a decision would change how any *other* app on this stack builds, it is a stack decision. Product decisions stay in their own repo and link here.
 
+## 2026-12-12 — Auth moves to better-auth 1.7 + passkeys, and the client gains a factory
+
+- **Decision:** `better-auth` 1.6.35 → 1.7.30 and `@convex-dev/better-auth` 0.12.5 → 0.13.1 move together, and `@better-auth/passkey` 1.7.30 is added. `src/auth-client.ts` gains `createAppAuthClient(extraPlugins)`; `authClient` stays the default export with the same behaviour.
+- **Why the pair moves together:** passkeys are not a flag. 1.6 has no passkey plugin, `@better-auth/passkey` peers on `better-auth ^1.7.30`, and the adapter is the constraint — 0.12.5 peers `>=1.6.11 <1.7.0` while 0.13.1 peers `>=1.7.25 <1.8.0`. Moving either alone produces a peer conflict or a runtime failure that names neither package.
+- **Why a factory instead of a plugin array:** Better Auth fixes its plugin set at construction, so an app cannot add `passkeyClient()` to the shared instance. The alternative was each app copying the `baseURL` and both Convex plugins — the exact drift this package exists to prevent. Four lines here replace that copy in every app that wants passkeys.
+- **What an app still owns:** the relying party (`rpID` must be the bare hostname of `SITE_URL`, and the origin must be a secure context except on `localhost`) and whether to ship a passkey UI at all. Derive `rpID` from `SITE_URL`; a hardcoded `localhost` works until the day it is deployed.
+- **Consequence:** an app that adopts the upgrade must change both packages in the same commit. `pnpm audit` will report the two `convex/auth.ts` files as similar but not identical, and that difference — relying party, origins, enabled providers — is the product part, not drift.
+- **Not included:** Convex stays at 1.46.0. `convex-helpers@0.1.137` wants `^1.49.0`, which is a warning rather than a failure. Bumping the framework in the same commit as the auth upgrade would make any regression unattributable, and it touches both deployments. It gets its own change.
+- **Revisit trigger:** anyone who needs `convex-helpers` features gated on 1.49+, or the passkey UI landing and needing a stable base.
+
 ## 2026-12-10 — The stack is consumed by relative link while both apps are developed together
 
 - **Decision:** ChristOnline and Life Portal depend on `@kinzey/stack` as `link:../../../stack`. The repository is private at `github.com/kimchi-lettuce/kinzey-stack` and exists for versioning and backup, not yet as an installable dependency. A clone of either app needs the sibling checkout at `../stack`.

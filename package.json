@@ -14,11 +14,13 @@
     "./DECISIONS.md": "./DECISIONS.md",
     "./TOKENS.md": "./TOKENS.md",
     "./verify": "./src/verify/runner.mjs",
-    "./CONVEX-BACKEND.md": "./CONVEX-BACKEND.md"
+    "./CONVEX-BACKEND.md": "./CONVEX-BACKEND.md",
+    "./AUTH.md": "./AUTH.md"
   },
   "files": [
     "src",
     "CONVEX-BACKEND.md",
+    "AUTH.md",
     "TOKENS.md",
     "stack.json",
     "DECISIONS.md",
