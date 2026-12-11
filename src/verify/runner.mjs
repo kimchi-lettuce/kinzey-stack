@@ -425,6 +425,17 @@ export function createVerify(config) {
         await open(route);
         if (/auth|signed/i.test(label) && flows.auth && (await pathname()) !== route) await flows.auth.run(ctx);
         await open(route);
+    // A blank page screenshots successfully, so a blank PNG is a false pass:
+    // "screenshot ✓" would then mean nothing. Wait for the app to put something on
+    // the page — a signed-in route racing its auth check renders the background
+    // and nothing else, and still saves a perfectly valid image.
+    await until(
+      `${route} to render content`,
+      // Asked of the page rather than through `get text`, which returns an empty
+      // string for some pages that plainly have text.
+      () => Number(ab("eval", "document.body.innerText.trim().length") || 0) > 0,
+      { timeout: 15_000 },
+    );
         const file = saveShot(route === "/" ? "root" : route.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, ""));
         shots.push({ route, label, file });
         record(`screenshot ${route}`, true, file.replace(root + "/", ""));
