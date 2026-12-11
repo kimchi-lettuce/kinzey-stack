@@ -205,9 +205,9 @@ export function createVerify(config) {
     }
     if (has("no-server")) throw Object.assign(new Error(`no dev server on ${BASE} and --no-server was passed`), { code: 2 });
 
+    const devArgs = dev.args.map((a) => String(a).replace("{port}", String(PORT)));
     if (!JSON_OUT) console.log(`${c.dim}starting ${dev.command} ${devArgs.join(" ")}…${c.off}`);
     // Detached, so the whole pnpm → vite tree dies as one group.
-    const devArgs = dev.args.map((a) => String(a).replace("{port}", String(PORT)));
     startedServer = spawn(dev.command, devArgs, { cwd: root, detached: true, stdio: "ignore", env: { ...process.env } });
     await until("the dev server to answer", serverIsUp, { timeout: 90_000, interval: 700 });
   }
