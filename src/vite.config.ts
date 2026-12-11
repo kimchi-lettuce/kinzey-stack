@@ -1,4 +1,4 @@
-import { defineConfig, type UserConfig } from "vite";
+import { defineConfig, searchForWorkspaceRoot, type UserConfig } from "vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import solid from "@solidjs/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
@@ -12,11 +12,22 @@ import tailwindcss from "@tailwindcss/vite";
  * pipeline.
  */
 export function createViteConfig(
-  options: { port?: number; envDir?: string } = {},
+  options: { port?: number; envDir?: string; extraAllow?: string[] } = {},
 ): UserConfig {
   return defineConfig({
     envDir: options.envDir ?? ".",
-    server: { port: options.port ?? 3000 },
+    server: {
+      port: options.port ?? 3000,
+      fs: {
+        // This package is linked from outside the app's checkout, so the dev
+        // server has to be allowed to read it. Every app needs this; a copy per
+        // app is a copy that goes stale.
+        allow: [searchForWorkspaceRoot(process.cwd()), ...(options.extraAllow ?? [])],
+      },
+    },
+    // The package ships TypeScript source. Keeping it out of the optimizer leaves
+    // it on Vite's normal transform path instead of pre-bundling raw .tsx.
+    optimizeDeps: { exclude: ["@kinzey/stack"] },
     resolve: { tsconfigPaths: true },
     plugins: [
       tanstackRouter({ target: "solid", autoCodeSplitting: true }),

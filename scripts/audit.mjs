@@ -28,7 +28,7 @@ const ROOTS = {
   "life-portal": path.join(dev, "life-portal"),
 };
 
-const SKIP = new Set(["node_modules", ".git", "dist", ".output", "_generated", ".verify", ".turbo", "build", ".convex", ".agents"]);
+const SKIP = new Set(["node_modules", ".git", "dist", ".output", "_generated", ".verify", ".turbo", "build", ".convex"]);
 const EXT = new Set([".md", ".mjs", ".ts", ".tsx", ".js", ".json", ".css"]);
 
 function walk(dir, out = []) {
@@ -85,14 +85,29 @@ for (const [name, root] of Object.entries(ROOTS)) {
   }
 }
 
+// Skills are copied wholesale from Convex's installer, so they would drown the
+// file list. Report them once, as a count, rather than sixty pairs.
+const skillCopies = {};
+for (const [name, root] of Object.entries(ROOTS)) {
+  const dir = path.join(root, ".agents", "skills");
+  if (!fs.existsSync(dir)) continue;
+  skillCopies[name] = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).length;
+}
+
 if (asJson) {
-  console.log(JSON.stringify({ threshold, duplicates, escaping }, null, 2));
+  console.log(JSON.stringify({ threshold, duplicates, escaping, skillCopies }, null, 2));
 } else {
   const verbatim = duplicates.filter((d) => d.score === 1);
   console.log(`Copied files (>= ${threshold} similar)\n`);
   for (const d of duplicates) console.log(`  ${d.score.toFixed(2)}  ${d.a}\n        ${d.b}`);
   if (!duplicates.length) console.log("  none");
   console.log(`\n${verbatim.length} verbatim copies above, ${duplicates.length - verbatim.length} drifted copies.`);
+
+  const skillNames = Object.keys(skillCopies);
+  if (skillNames.length > 0) {
+    const counts = skillNames.map((n) => `${n} ${skillCopies[n]}`).join(", ");
+    console.log(`\nCopied skills: ${counts}. Linked, not copied, is the intended shape — see skills/README.md.`);
+  }
 
   console.log(`\nMarkdown links that leave their repo (${escaping.length})\n`);
   for (const e of escaping) console.log(`  ${e.where} -> ${e.target}`);
