@@ -13,10 +13,12 @@
     "./stack.json": "./stack.json",
     "./DECISIONS.md": "./DECISIONS.md",
     "./TOKENS.md": "./TOKENS.md",
-    "./verify": "./src/verify/runner.mjs"
+    "./verify": "./src/verify/runner.mjs",
+    "./CONVEX-BACKEND.md": "./CONVEX-BACKEND.md"
   },
   "files": [
     "src",
+    "CONVEX-BACKEND.md",
     "TOKENS.md",
     "stack.json",
     "DECISIONS.md",
