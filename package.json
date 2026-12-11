@@ -12,7 +12,8 @@
     "./tsconfig": "./src/tsconfig.base.json",
     "./stack.json": "./stack.json",
     "./DECISIONS.md": "./DECISIONS.md",
-    "./TOKENS.md": "./TOKENS.md"
+    "./TOKENS.md": "./TOKENS.md",
+    "./verify": "./src/verify/runner.mjs"
   },
   "files": [
     "src",

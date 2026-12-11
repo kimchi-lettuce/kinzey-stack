@@ -12,6 +12,13 @@ Dated decisions about the shared stack. Newest first. Same format as the app log
 - **Before this changes:** publish to a registry, or switch to a `git+https://` dependency. A git dependency removes the `fs.allow`/`optimizeDeps` workarounds and makes a clone self-sufficient, but loses live editing across repos.
 - **Revisit trigger:** a second machine, CI, or any collaborator who is not editing all three repos at once.
 
+## 2026-12-10 — One port and one browser session per app, both derived rather than chosen
+
+- **Decision:** Each app on this stack owns a distinct dev port, and its `SITE_URL` names that same port. `pnpm verify` takes its port from `SITE_URL` rather than a default, and runs every `agent-browser` command in a session named for the app.
+- **Why:** Both values are configuration the app already depends on, and guessing either one fails in a way that names nothing. Auth is origin-bound — Better Auth compares the request origin with `SITE_URL` — so verifying on a different port than the app expects reports a bare "Failed to fetch" with no hint that the port is the problem. And `agent-browser` shares one browser per session by default, so two agents verifying two apps at once drive each other's tabs; a run was reading another app's page while believing it was verifying its own.
+- **Consequence for a verifier:** a port that answers is not proof it is your app. The runner compares a per-app marker string against the served HTML and refuses with "another app is on port N" rather than verifying the wrong thing. That failure is worth its cost: silently verifying someone else's app is worse than not verifying.
+- **Consequence for adding an app:** pick a port nobody else uses, put it in `SITE_URL`, and pass a `marker`. Apps that disagree about this cannot both be verified at the same time, and the first symptom is an auth failure that looks like a bug in the app.
+
 ## 2026-12-10 — Every app ships a `verify` command, or agents cannot be trusted with UI work
 
 - **Decision:** Every app on this stack exposes `pnpm verify` with a fixed minimum surface — `doctor`, `snapshot`, `screenshot`, `console`, plus named flows for its real journeys — so any agent can start the app, drive the actual screens and read evidence back. Only the surface and the obligation are shared; the driver, the routes and the flows are per app. The browser layer is `agent-browser`, a globally installed CLI, not a dependency of any app.
