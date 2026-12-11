@@ -59,6 +59,7 @@
     "vite": "8.4.1"
   },
   "scripts": {
-    "skills:link": "node scripts/link-skills.mjs"
+    "skills:link": "node scripts/link-skills.mjs",
+    "audit": "node scripts/audit.mjs"
   }
 }

@@ -88,13 +88,13 @@ Most domains should start with `README.md`, `schema.ts` where applicable, `contr
 - Add a service only when it hides real complexity. A domain that is CRUD plus a pure function does not need one.
 - Treat `convex/_generated/` as generated output.
 - Treat `convex/convex.config.ts`, `convex/tsconfig.json`, and any unavoidable Better Auth integration files as Convex-runtime configuration rather than domain source.
-- Agent-facing guidance lives in [`convex/AGENTS.md`](../../convex/AGENTS.md); this page carries the architecture rationale.
+- Agent-facing guidance lives in the app's own `convex/AGENTS.md`; this page carries the architecture rationale and is the same for every app.
 
 ## Agent workflow
 
 When changing the backend:
 
-1. Read [`AGENTS.md`](../../AGENTS.md), [`agent-lessons.md`](../agent-lessons.md), and `convex/_generated/ai/guidelines.md`.
+1. Read the app's `AGENTS.md` and `docs/agent-lessons.md`, and `convex/_generated/ai/guidelines.md` in the app.
 2. Use the domain structure in this document.
 3. Let Convex regenerate its types; do not hand-edit `_generated/`.
 4. Run the repository typecheck/build (`pnpm typecheck`).
