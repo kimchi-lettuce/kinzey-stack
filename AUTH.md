@@ -33,7 +33,19 @@ still written per app in `convex/auth.ts`, because it reads app config.
    `localhost`. Derive it; never hardcode `localhost`.
 4. **A passkey UI**, if it offers passkeys. Nothing is enrolled without one.
 
-## Passkeys
+## Passkeys — read this before registering the plugin
+
+**The published component cannot store a passkey.** On `@convex-dev/better-auth`
+0.13.1 its schema has seven tables and no `passkey`, so `passkey()` registers
+endpoints and API methods that cannot write. The symptom is a 500 with an empty body
+on `GET /api/auth/passkey/generate-register-options`, and every other signal —
+typecheck, the build, `options.plugins`, a green suite — says it works.
+
+Passkeys therefore require **Local Install**: own the component schema
+(`convex/betterAuth/`) instead of importing the published one, then register the
+plugin. Do not register it "to be ready"; register it when the schema can store it.
+
+Then, and only then:
 
 Additive, deliberately. Email + password keeps working, because a lost device must
 not lock someone out of their own data and most users will never enrol one.

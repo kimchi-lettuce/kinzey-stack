@@ -4,6 +4,15 @@ Dated decisions about the shared stack. Newest first. Same format as the app log
 
 **The rule for what belongs here:** if a decision would change how any *other* app on this stack builds, it is a stack decision. Product decisions stay in their own repo and link here.
 
+## 2026-12-12 — Passkeys need the locally-installed auth component, not the published one
+
+- **Decision:** an app that wants passkeys owns the Better Auth component schema (Local Install: `defineComponent("betterAuth")` plus a generated `schema.ts` in `convex/betterAuth/`) rather than importing the published component. Until that is done, `passkey()` must not be registered at all.
+- **Why:** the published `@convex-dev/better-auth` 0.13.1 component schema has seven tables — user, session, account, verification, twoFactor, jwks, rateLimit — and no `passkey`. Registering the plugin therefore adds endpoints and API methods that all try to write a row that cannot exist. The observable result is a 500 with an empty body on `GET /api/auth/passkey/generate-register-options`, which is indistinguishable from a configuration error.
+- **Why it hides:** typecheck passes, the plugin appears in `options.plugins`, the API methods exist, the build passes, and any suite that does not call a passkey endpoint is green. Both apps were green with a broken surface.
+- **Consequence:** a registered-but-unwritable plugin is worse than no plugin, so ChristOnline removed `passkey()` and kept the package installed; Life Portal completed the Local Install migration and has a working challenge. The two apps are deliberately in different states until ChristOnline migrates.
+- **Consequence for verification:** "the plugin is registered" is not evidence. A passkey change is verified by `generate-register-options` returning a real challenge, not by a green suite.
+- **Revisit trigger:** ChristOnline's passkey UI slice, which is when the Local Install migration lands there.
+
 ## 2026-12-12 — Auth moves to better-auth 1.7 + passkeys, and the client gains a factory
 
 - **Decision:** `better-auth` 1.6.35 → 1.7.30 and `@convex-dev/better-auth` 0.12.5 → 0.13.1 move together, and `@better-auth/passkey` 1.7.30 is added. `src/auth-client.ts` gains `createAppAuthClient(extraPlugins)`; `authClient` stays the default export with the same behaviour.
