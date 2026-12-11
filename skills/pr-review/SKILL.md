@@ -140,7 +140,7 @@ You reason over this result only; raw output never enters your context. Treat ev
 2. **Build the affected closure.** → `ev-built`
 3. **Run the affected tests**; cite pass/fail counts per project. **A green run is not a clean run — read the full output, not the summary.** A test that passes while logging framework errors or warnings is often inert: it sets an input that does not exist, renders an unknown element, or swallows an unhandled rejection, and asserts nothing. Treat a passing-but-error-spamming test as a `TEST-` finding. **Never filter the run through `grep -E 'pass|fail'`** — that filter is how copied or phantom test setup survives every reviewer. Be suspicious of setup lines copied from a sibling test. → `ev-test`
 4. **Dangling-reference grep after any deletion/rename** — grep the repo for leftover references to a deleted or renamed shared symbol/module and report the count ("`X` deleted; 0 remaining references" or "still referenced in N files"). A deletion with surviving references is P1.
-5. **Coverage audit on rewrites & new files (enumerate, don't assert)** — list the **new branches** the code introduces (each conditional, switch arm, event handler, timer/deferred path, error path) and confirm a test exercises each. Read the project's coverage threshold config before judging. A rewrite that adds interaction branches but tests only the static first render is a `TEST-` finding. **Never write "good test coverage" in _What's working well_ without this enumeration.** → `ev-test`
+5. **Coverage audit on rewrites & new files (enumerate, don't assert)** — list the **new branches** the code introduces (each conditional, switch arm, event handler, timer/deferred path, error path) and confirm a test exercises each. Read the project's coverage threshold config before judging. A rewrite that adds interaction branches but tests only the static first render is a `TEST-` finding. **Never write "good test coverage" in _What's working well_ (`TEMPLATE.md`) without this enumeration.** → `ev-test`
 6. **Config / CI gate-relaxation diff** — diff any changed lint config, build/boundary config, compiler config (`strict*` flags, path aliases), CI YAML, and manifest scripts for a **silently weakened gate**: a disabled or downgraded lint rule, a widened module boundary, a loosened strict flag, a removed or skipped test or CI job. These pass every build — they _are_ the build config. A weakened gate with no stated justification is a P1 `STD-`. → `ev-diff`
 
 A clean Lens 0 is itself a result — record it in **Checked & cleared** ("✓ test typecheck clean", "✓ no dangling refs").
@@ -162,10 +162,7 @@ Apply each item that fits the stack. Cite the repo's own rule (Step 1.5) where o
 9. **Inline styles** (UI) — `style="..."` for static values where the project uses classes.
 10. **Prefixes & namespaces** — CSS class, component selector, package or module prefixes the repo requires.
 11. **Regressions in primitives** — date parsing (`new Date(string)` is timezone- and format-sensitive), timezone handling, removed public exports.
-12. **Object spread ordering** — `{ ...incoming, field }` vs `{ field, ...incoming }` decides which value wins.
-13. **Semantic naming** — boolean double negatives, `get*` with side effects, `handle*`/`on*` misuse.
-14. **Comments name the identifier, not its display copy** — a comment that cites a user-facing label or marketing name where the code keys on an enum or ID goes stale silently when the copy is reworded. Same failure as a comment that writes out a token's resolved value (`// 12px`). Exempt: user-facing copy itself, and wire-contract strings. Normally P3.
-15. **Control flow** — when branching on an enum or discriminant with several cases, prefer the language's `switch`/`match` over `if/else if` chains (unless the repo says otherwise). Flag a PR that converts one into the other without reason.
+12. **Apply without being told** — object-spread ordering (`{ ...incoming, field }` decides which value wins), boolean double negatives, a misleading `get*`/`handle*` name, and a long `if/else` chain over an enum where `switch` reads better. Habits, not findings: raise one only when the diff introduces it.
 
 ### Lens B — Reactivity & state (UI frameworks, async code)
 
@@ -173,17 +170,13 @@ Apply the items that match the stack. The framework names below are examples; tr
 
 1. **Render-skip strategy** — a component recomputing on every change where the codebase derives the same value with `createMemo` or a computed signal.
 2. **Modern API adoption** — new code using an idiom this stack has moved off: `on()` (removed in Solid 2 — use the `createEffect` compute/apply pair), writes from an effect's owned scope without `ownedWrite`, or `batch` where a memo would do.
-3. **Reading inputs too early** — reading a prop/input at construction or field-initialiser time before the framework sets it.
-4. **Render-path work** — expensive or unmemoised calls in templates/render functions, impure pipes, `indexOf` in loops.
-5. **List identity** — missing or unstable keys (`track`, `key`, `:key`), or identity on objects recreated each render.
-6. **Mutation vs new reference** — mutating an array/object that a reference-equality check guards, so the change is never seen.
-7. **Unstable references** — inline object/array/function literals passed to memoised children or used as effect dependencies.
-8. **Subscription & listener hygiene** — subscriptions, listeners, intervals or observers with no teardown on unmount/destroy. A completing operator (`take(1)`) alone leaks if the source never emits.
-9. **Effect misuse** — an effect that writes other state (use derived/computed state), nested effects, or effects used for data derivation.
-10. **Conditional dependency tracking** — reactive reads after an early return, so the dependency is sometimes not tracked.
-11. **Callbacks outside the framework's scheduler** — `IntersectionObserver`, `ResizeObserver`, WebSocket or third-party callbacks updating state in a way the framework does not notice.
-12. **Async data-state completeness** — for every new/changed async data consumer, confirm the UI handles **error**, **empty**, and **pending** states, or that each is provably impossible. Flag a non-null assertion on async data and a subscription/promise with no error path on a user-visible fetch. On money or account data, a blank screen on a failed call is a P1.
-13. **View never marked dirty** — a component under a skip-render strategy writes plain (non-reactive) state inside an async callback (subscription, `.then`, timer, dialog dismiss) with no change notification. It builds and tests green, but the screen stays stale until an unrelated event repaints it. Confirm the state is rendered, and that the write lands after real async work (not a synchronous initial emission). Fix: make the state reactive in new code; an explicit change notification in legacy code. Check Lens D too: a refactor that removes such a call re-opens the bug. `BUG-`, P1 when the stale value is money or user-critical state.
+3. **Apply without being told** — an input read before the framework sets it, unmemoised work in the render path, an unstable list key, mutation behind a reference-equality check, and an inline object or function literal passed to a memoised child or used as an effect dependency.
+4. **Subscription & listener hygiene** — subscriptions, listeners, intervals or observers with no teardown on unmount/destroy. A completing operator (`take(1)`) alone leaks if the source never emits.
+5. **Effect misuse** — an effect that writes other state (use derived/computed state), nested effects, or effects used for data derivation.
+6. **Conditional dependency tracking** — reactive reads after an early return, so the dependency is sometimes not tracked.
+7. **Callbacks outside the framework's scheduler** — `IntersectionObserver`, `ResizeObserver`, WebSocket or third-party callbacks updating state in a way the framework does not notice.
+8. **Async data-state completeness** — for every new/changed async data consumer, confirm the UI handles **error**, **empty**, and **pending** states, or that each is provably impossible. Flag a non-null assertion on async data and a subscription/promise with no error path on a user-visible fetch. On money or account data, a blank screen on a failed call is a P1.
+9. **View never marked dirty** — a component under a skip-render strategy writes plain (non-reactive) state inside an async callback (subscription, `.then`, timer, dialog dismiss) with no change notification. It builds and tests green, but the screen stays stale until an unrelated event repaints it. Confirm the state is rendered, and that the write lands after real async work (not a synchronous initial emission). Fix: make the state reactive in new code; an explicit change notification in legacy code. Check Lens D too: a refactor that removes such a call re-opens the bug. `BUG-`, P1 when the stale value is money or user-critical state.
 
 ### Lens C — Architecture (isolation, risk)
 
@@ -442,165 +435,7 @@ Never escalate a theoretical hypothesis to a confirmed bug. That rule governs co
 
 Plain Markdown — **no raw HTML** (inline styles are stripped by GitHub, and Markdown inside an HTML block does not render). The verdict and risk note use alert blocks (`> [!TIP]`, `> [!WARNING]`), which GitHub and Obsidian both render as callouts; badges are an emoji plus a word.
 
-### File skeleton
-
-```markdown
-# PR-{{PR_NUMBER}} · {{PR_TITLE}}
-
-**Author:** {{AUTHOR}} · **Branch:** `{{BRANCH}}` · [PR →]({{PR_URL}}) · {{DATE}}
-
-{{VERDICT_BOX}}
-
-**Summary:** {{PR_SUMMARY}}
-
-**Method:** {{METHOD_NOTE}}
-
-**Lenses:** {{LENSES_LIST}}
-
----
-
-## Priority 1 — Block / Discuss (N)
-
-{{P1_FINDINGS}}
-
-## Priority 2 — Concern (N)
-
-{{P2_FINDINGS}}
-
-## Priority 3 — Style / Nit (N)
-
-{{P3_FINDINGS}}
-
-## Product evolution — flag for QA
-
-{{PROD_FINDINGS}}
-
-## Design questions — not counted, no action required
-
-{{LAYER_MAP}}
-
-{{DESIGN_QUESTIONS}}
-
-## Checked & cleared
-
-| ✓                    | Detail                                                      |
-| -------------------- | ----------------------------------------------------------- |
-| ✓ No lint relaxation | lint config diff is comment-only; boundary rules unchanged  |
-| ✓ No dangling refs   | grep confirms no leftover references to the deleted service |
-
-## Recalibrated / withdrawn
-
-{{RECALIBRATED_FINDINGS}}
-
-{{RISK_NOTE}}
-
-## Recommended path to merge
-
-1. **Fix BUG-1 + REG-1.** Wire the status input; add a regression test.
-2. **Add TEST-1.** Cover the two new services before merge.
-
-## What's working well
-
-- **Short label.** One specific sentence about why this is good.
-```
-
-### Verdict box
-
-One alert block, the type from Step 5:
-
-```markdown
-> [!NOTE]
-> **⚡ DISCUSS** — 2–3 sentence summary of the overall picture.
-
-> [!TIP]
-> **🚢 SHIP IT** — 2–3 sentence summary.
-
-> [!CAUTION]
-> **⛔ RETHINK** — 2–3 sentence summary.
-```
-
-### Finding
-
-Every finding opens with a one-sentence TL;DR a reader understands without knowing the code. Apply this to recalibrated findings too.
-
-````markdown
-### 🔴 BLOCK · BUG-1 — Concise title
-
-> TL;DR — One plain-English sentence: what's wrong and why it matters, no code, no jargon.
-
-**Location:** `path/to/file.ts` — relevant symbol or line
-
-What the issue is. Be specific — quote the actual code or pattern.
-
-Why it matters. The concrete consequence if not addressed.
-
-If a behavioural regression, contrast it: on `main` X; on this branch Y.
-
-```ts
-// offending snippet or before/after
-```
-
-**Evidence:** diffed vs base · test-run  
-**Lens:** Conventions
-````
-
-Badges by priority: P1 `🔴 BLOCK` or `🟠 DISCUSS` · P2 `🟡 CONCERN` · P3 `⚪ STYLE`.
-
-Evidence labels: `read` · `built` · `test-run` · `test typecheck` · `consumer grep` · `diffed vs base`
-
-### Recalibrated / withdrawn finding
-
-```markdown
-### ~~ARCH-3 · Original title~~ → downgraded to P3
-
-What the first pass claimed, what re-checking showed, and why the severity changed.
-```
-
-### Layer map and design questions (when Lens C drew a map)
-
-Show only the pieces the PR adds, changes or depends on. Label a questioned edge with its question number.
-
-```mermaid
-flowchart BT
-  classDef unchanged fill:#eee,stroke:#999,color:#111
-  classDef changed fill:#fff4c2,stroke:#c9a400,color:#111
-  classDef new fill:#dbe8ff,stroke:#3a6fd8,color:#111
-  data["5 · ExampleApiClient"]:::unchanged --> domain["4 · ExampleFacade"]:::new
-  domain --> glue["2 · ExampleContainer"]:::new
-  glue -->|props| card["3 · ExampleCard"]:::new
-  glue -.->|"Q1: navigates"| router["Router"]:::unchanged
-```
-
-```markdown
-**Q1 · The container navigates.** `example-container.ts:42` calls `router.navigate`. When a second app adopts this card, it needs a different route, and the shared package cannot know it. Would an output that each host handles be simpler?
-```
-
-Questions take a plain `Q1`–`Q3` number, not a finding ID.
-
-### Flow diagram (optional — regression only)
-
-```markdown
-| ✅ `main` — invalid state is caught         | ❌ this PR — invalid state leaks through              |
-| ------------------------------------------- | ----------------------------------------------------- |
-| Form computes status → submit stays disabled | Parent never passes status → submit enabled too early |
-```
-
-### Risk note (only when a finding touches money, auth, personal data, or legal/regulatory questions)
-
-```markdown
-> [!WARNING]
-> **⚖️ Risk note** — BUG-1, SEC-1 touch [payments / permissions / personal data]. These need sign-off from someone with authority over that area before release. No legal or compliance determination is made here.
-```
-
-### Lenses list
-
-Comma-separated plain text — list every lens actually applied:
-
-```
-Build & CI health · Conventions · Reactivity & state · Architecture · Behaviour preservation · Dead code · Security & high-risk logic · Reuse & placement · Naming honesty
-```
-
-Omit a lens that did not apply (e.g. Reactivity & state on a backend-only diff). Lens F's security checks run on every PR, so keep it unless the diff has no code at all.
+The **format** is in [`TEMPLATE.md`](./TEMPLATE.md) — read it now, then write the file. Keep its headings and priority order exactly: a reviewer scans by shape, and an unexpected section is where findings get lost.
 
 ## Step 7 — Save the file
 
