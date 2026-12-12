@@ -21,6 +21,25 @@ people in.
 `CONVEX-BACKEND.md` carries the server-side layout rules. The auth *wiring* is
 still written per app in `convex/auth.ts`, because it reads app config.
 
+## Two origins work on localhost and fail in production
+
+`localhost:3000` and `localhost:3210` are the same site, so cookies flow and
+everything looks fine. `*.vercel.app` and `*.convex.cloud` are both on the Public
+Suffix List, so they are different sites: a cookie set by one is third-party to the
+other and the browser drops it. The symptom is a sign-in that succeeds followed by
+401s on every query, plus `Access to storage is not allowed from this context` when
+the cross-domain client tries `localStorage` instead.
+
+The fix is same-origin auth: the host proxies `/api/auth/*` to the Convex site, and
+the client points at `/api/auth` (set `VITE_AUTH_BASE_URL`). The rewrite is
+per-host, so it lives in each app's `vercel.json`:
+
+```json
+{ "source": "/api/auth/:path*", "destination": "https://<deployment>.convex.site/api/auth/:path*" }
+```
+
+The other option is one registrable domain for both, which needs a real domain.
+
 ## What an app supplies
 
 1. **`SITE_URL`** on the Convex deployment. Better Auth compares the request origin

@@ -5,10 +5,24 @@ import {
   crossDomainClient,
 } from "@convex-dev/better-auth/client/plugins";
 
-const baseURL = import.meta.env.VITE_CONVEX_SITE_URL as string;
+/**
+ * Where the auth endpoints live, from the browser's point of view.
+ *
+ * In production this must be a path on the app's own origin ("/api/auth"), reverse
+ * proxied to the Convex site by the host, because the app and the deployment are
+ * different registrable domains: *.vercel.app and *.convex.cloud are both on the
+ * Public Suffix List, so a cookie set by one is third-party to the other and gets
+ * dropped. Sign-in then "succeeds" and every query arrives unauthenticated.
+ *
+ * In development there is no proxy, so the Convex site URL is correct there.
+ * `VITE_AUTH_BASE_URL` overrides both.
+ */
+const baseURL =
+  (import.meta.env.VITE_AUTH_BASE_URL as string | undefined) ??
+  (import.meta.env.VITE_CONVEX_SITE_URL as string | undefined);
 
 if (!baseURL) {
-  throw new Error("VITE_CONVEX_SITE_URL is required");
+  throw new Error("VITE_AUTH_BASE_URL or VITE_CONVEX_SITE_URL is required");
 }
 
 export const authClient = createAuthClient({
