@@ -1,12 +1,11 @@
 {
-  "$comment": "Emits the published package. Apps never read this file — they extend ./src/tsconfig.base.json and compile their own source. The published entry points are JavaScript because a downloaded package gets no transform: Node refuses to strip types under node_modules, and Vite only transforms what it reads off a real path. JSX is compiled here rather than left for the consumer, so @solidjs/web/jsx-runtime comes from the app's own Solid. Declarations are deliberately not emitted: Better Auth's inferred client type mentions a private zod helper (`$strip`) that cannot be named in a .d.ts (TS2883), so `types` in package.json points at the TypeScript source instead, which is what consumers typecheck.",
+  "$comment": "Compiles only what Node loads directly. `@kinzey/stack/vite` is imported by an app's vite.config.ts, which Node evaluates itself — it never reaches Vite's transform, so it must be plain JavaScript (the original Vercel failure: ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING). Everything else in src stays TypeScript on purpose: Solid 2's JSX is compiled by @solidjs/vite-plugin, and @solidjs/web/jsx-runtime is types-only (dist/web.js exports no `jsx`), so tsc cannot pre-compile JSX for the consumer.",
   "extends": "./src/tsconfig.base.json",
-  "include": ["src/**/*.ts", "src/**/*.tsx"],
+  "include": ["src/vite.config.ts"],
   "compilerOptions": {
     "noEmit": false,
     "outDir": "dist",
     "rootDir": "src",
-    "jsx": "react-jsx",
     "types": ["node", "vite/client"]
   }
 }

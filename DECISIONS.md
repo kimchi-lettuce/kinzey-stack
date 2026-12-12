@@ -4,16 +4,15 @@ Dated decisions about the shared stack. Newest first. Same format as the app log
 
 **The rule for what belongs here:** if a decision would change how any *other* app on this stack builds, it is a stack decision. Product decisions stay in their own repo and link here.
 
-## 2026-12-12 — The git dependency has arrived: Vercel cannot build the relative link
+## 2026-12-12 — Consumed as a git dependency; only the Node-loaded entry is compiled
 
-- **Decision (pending):** deploying an app to Vercel requires replacing `link:../stack` with a resolvable dependency — `github:kimchi-lettuce/kinzey-stack#main`, vendored source, or publishing the package. Not yet chosen.
-- **Why now:** the 2026-12-10 decision named "a second machine, CI, or any collaborator" as the revisit trigger. A Vercel build is all three at once. `vercel deploy` fails at `pnpm --filter @christonline/app build` because the linked package is not in the checkout.
-- **Options, with the real cost of each:**
-  - **Git dependency.** Removes `fs.allow`/`optimizeDeps` workarounds and makes a clone self-sufficient. Costs: the repo must be readable by CI — either public, or a GitHub token in Vercel — and every stack edit needs a push before an app build sees it, which is the live-editing property this stack was built for.
-  - **Vendor the source into the app.** No network dependency, but it is the copy this package exists to prevent, and `pnpm audit` would then be right to complain.
-  - **Publish to a registry.** Correct long term; needs a paid/private scope or a public package.
-- **Consequence while undecided:** production is deployed (Convex `quiet-grasshopper-888`) but unreachable, and `pnpm verify` still only runs locally.
-- **Recommendation:** git dependency with a read-only GitHub token in Vercel for the private repo. It keeps one source of truth and breaks only the live-edit workflow, which local development still has.
+- **Decision:** apps depend on `github:kimchi-lettuce/kinzey-stack#vX.Y.Z`, pinned to a tag. `exports` keeps TypeScript for every entry a bundler compiles, and ships **compiled JavaScript only for `./vite`**, in `dist/`. `dist/` is committed, because a git install gets no build step of its own; `preversion` builds it so a tag cannot be cut stale.
+- **Why this and not the other two options:** vendoring is the copy this package exists to prevent. A registry is correct long term but needs a scope decision. The git dependency keeps one source of truth and restores push-to-deploy, at the cost of a push+tag per stack change.
+- **The constraint that decides the shape:** an app's `vite.config.ts` is evaluated by Node, not by Vite, so `@kinzey/stack/vite` must be plain JavaScript. That was the whole Vercel failure: `ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`. Every other entry is read by Vite, which transforms it.
+- **Why the components cannot be pre-compiled:** Solid 2's JSX is produced by `@solidjs/vite-plugin`, and `@solidjs/web/jsx-runtime` is **types-only** — its runtime maps to `@solidjs/web`'s `web.js`, which exports no `jsx`. So `tsc` cannot emit the automatic runtime for Solid 2 (it compiles to an import that does not exist). Shipping `.tsx` source and letting the consumer's Vite compile it is the only option, and it is what the existing `optimizeDeps.exclude` was already protecting.
+- **No `.d.ts`:** Better Auth's inferred client type mentions a private zod helper (`$strip`), which cannot be named in a declaration file (`TS2883`), and annotating around it means shadowing a generic that is not ours. `types` therefore points at the TypeScript source, which consumers typecheck anyway.
+- **Consequence:** a stack change reaches an app's deploy only after a push and a version bump. Live editing still works locally through `link:`.
+- **Revisit trigger:** a third app, or a second person — then publish to a registry and let `pnpm` resolve versions normally.
 
 ## 2026-12-12 — The test runner is part of the contract, at one version
 

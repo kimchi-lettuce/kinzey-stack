@@ -4,22 +4,10 @@
   "description": "The shared SolidJS + Convex application stack for Kinzey's apps.",
   "type": "module",
   "exports": {
-    ".": {
-      "types": "./src/index.ts",
-      "default": "./dist/index.js"
-    },
-    "./convex-client": {
-      "types": "./src/convex-client.tsx",
-      "default": "./dist/convex-client.js"
-    },
-    "./auth-client": {
-      "types": "./src/auth-client.ts",
-      "default": "./dist/auth-client.js"
-    },
-    "./convex-provider": {
-      "types": "./src/convex-provider.tsx",
-      "default": "./dist/convex-provider.js"
-    },
+    ".": "./src/index.ts",
+    "./convex-client": "./src/convex-client.tsx",
+    "./auth-client": "./src/auth-client.ts",
+    "./convex-provider": "./src/convex-provider.tsx",
     "./vite": {
       "types": "./src/vite.config.ts",
       "default": "./dist/vite.config.js"
