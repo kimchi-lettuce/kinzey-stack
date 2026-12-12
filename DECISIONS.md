@@ -4,6 +4,17 @@ Dated decisions about the shared stack. Newest first. Same format as the app log
 
 **The rule for what belongs here:** if a decision would change how any *other* app on this stack builds, it is a stack decision. Product decisions stay in their own repo and link here.
 
+## 2026-12-12 — The git dependency has arrived: Vercel cannot build the relative link
+
+- **Decision (pending):** deploying an app to Vercel requires replacing `link:../stack` with a resolvable dependency — `github:kimchi-lettuce/kinzey-stack#main`, vendored source, or publishing the package. Not yet chosen.
+- **Why now:** the 2026-12-10 decision named "a second machine, CI, or any collaborator" as the revisit trigger. A Vercel build is all three at once. `vercel deploy` fails at `pnpm --filter @christonline/app build` because the linked package is not in the checkout.
+- **Options, with the real cost of each:**
+  - **Git dependency.** Removes `fs.allow`/`optimizeDeps` workarounds and makes a clone self-sufficient. Costs: the repo must be readable by CI — either public, or a GitHub token in Vercel — and every stack edit needs a push before an app build sees it, which is the live-editing property this stack was built for.
+  - **Vendor the source into the app.** No network dependency, but it is the copy this package exists to prevent, and `pnpm audit` would then be right to complain.
+  - **Publish to a registry.** Correct long term; needs a paid/private scope or a public package.
+- **Consequence while undecided:** production is deployed (Convex `quiet-grasshopper-888`) but unreachable, and `pnpm verify` still only runs locally.
+- **Recommendation:** git dependency with a read-only GitHub token in Vercel for the private repo. It keeps one source of truth and breaks only the live-edit workflow, which local development still has.
+
 ## 2026-12-12 — The test runner is part of the contract, at one version
 
 - **Decision:** every app on the stack runs `vitest` 5.1.2, recorded in `stack.json` under `tooling`. An app does not choose its own test-runner major.
