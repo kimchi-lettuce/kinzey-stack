@@ -25,10 +25,28 @@ still written per app in `convex/auth.ts`, because it reads app config.
 
 `localhost:3000` and `localhost:3210` are the same site, so cookies flow and
 everything looks fine. `*.vercel.app` and `*.convex.cloud` are both on the Public
-Suffix List, so they are different sites: a cookie set by one is third-party to the
-other and the browser drops it. The symptom is a sign-in that succeeds followed by
-401s on every query, plus `Access to storage is not allowed from this context` when
-the cross-domain client tries `localStorage` instead.
+Suffix List, so they are different sites and every auth cookie is third-party.
+
+**Be accurate about who blocks them.** Chrome reversed its third-party cookie
+deprecation and does *not* block these; a real browser sign-in against a
+`*.vercel.app` app with a `*.convex.cloud` backend works today, session included.
+Safari's ITP does block them. The proxy is therefore insurance against the Safari
+report rather than a fix for a Chrome failure — and a Chrome bug report about auth
+should not be diagnosed as this without evidence, because the same symptoms come
+from a stale deployment serving an old bundle cross-origin (CORS, 401s), which is
+what actually happened once.
+
+Two operational facts worth having before writing the rewrite:
+
+- **`vercel deploy --prebuilt` ignores `vercel.json`.** It reads
+  `.vercel/output/config.json`, which `vercel build` generates *from* `vercel.json`.
+  So the build step is what applies the rewrite; editing `vercel.json` alone looks
+  correct and does nothing.
+- **A relative `VITE_AUTH_BASE_URL` is invalid.** Better Auth validates the base URL
+  with `new URL()` and a protocol assertion, so `/api/auth` throws at client
+  construction and the app renders nothing. `createAppAuthClient` resolves a relative
+  value against `window.location.origin`, so the intuitive value works; the raw
+  package still demands an absolute URL.
 
 The fix is same-origin auth: the host proxies `/api/auth/*` to the Convex site, and
 the client points at `/api/auth` (set `VITE_AUTH_BASE_URL`). The rewrite is
