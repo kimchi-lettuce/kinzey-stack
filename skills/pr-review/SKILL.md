@@ -178,6 +178,12 @@ Apply the items that match the stack. The framework names below are examples; tr
 8. **Async data-state completeness** — for every new/changed async data consumer, confirm the UI handles **error**, **empty**, and **pending** states, or that each is provably impossible. Flag a non-null assertion on async data and a subscription/promise with no error path on a user-visible fetch. On money or account data, a blank screen on a failed call is a P1.
 9. **View never marked dirty** — a component under a skip-render strategy writes plain (non-reactive) state inside an async callback (subscription, `.then`, timer, dialog dismiss) with no change notification. It builds and tests green, but the screen stays stale until an unrelated event repaints it. Confirm the state is rendered, and that the write lands after real async work (not a synchronous initial emission). Fix: make the state reactive in new code; an explicit change notification in legacy code. Check Lens D too: a refactor that removes such a call re-opens the bug. `BUG-`, P1 when the stale value is money or user-critical state.
 
+   **Earned tells from this stack** — each of these shipped and passed a green suite:
+   - A live query's first result is `undefined`, which is **not** `[]`. Rendering the empty state for it ("nobody on the roll yet") states something false, then corrects itself in front of the user. Pending, empty and error are three branches.
+   - In Solid a `Show` whose `when` is false renders its `fallback`. Two sibling `Show`s — a skeleton and a card in the other's `fallback` — can therefore both be on screen at once. Gate the fallback as well, or nest.
+   - An error alert rendered from `error()` without checking it has text draws an empty coloured bar: the user sees a failure and no reason.
+   - A guard that returns early while pending, then renders the empty state anyway, is the same bug with a different shape. Trace what paints **first**, not what paints last.
+
 ### Lens C — Architecture (isolation, risk)
 
 1. **Friction** — is the intent clear? Would a new contributor understand it without extra context?
