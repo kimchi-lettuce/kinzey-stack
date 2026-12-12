@@ -1,0 +1,12 @@
+{
+  "$comment": "Emits the published package. Apps never read this file — they extend ./src/tsconfig.base.json and compile their own source. The published entry points are JavaScript because a downloaded package gets no transform: Node refuses to strip types under node_modules, and Vite only transforms what it reads off a real path. JSX is compiled here rather than left for the consumer, so @solidjs/web/jsx-runtime comes from the app's own Solid. Declarations are deliberately not emitted: Better Auth's inferred client type mentions a private zod helper (`$strip`) that cannot be named in a .d.ts (TS2883), so `types` in package.json points at the TypeScript source instead, which is what consumers typecheck.",
+  "extends": "./src/tsconfig.base.json",
+  "include": ["src/**/*.ts", "src/**/*.tsx"],
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": "dist",
+    "rootDir": "src",
+    "jsx": "react-jsx",
+    "types": ["node", "vite/client"]
+  }
+}

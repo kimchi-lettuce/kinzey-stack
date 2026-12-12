@@ -1,14 +1,29 @@
 {
   "name": "@kinzey/stack",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The shared SolidJS + Convex application stack for Kinzey's apps.",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
-    "./convex-client": "./src/convex-client.tsx",
-    "./auth-client": "./src/auth-client.ts",
-    "./convex-provider": "./src/convex-provider.tsx",
-    "./vite": "./src/vite.config.ts",
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./convex-client": {
+      "types": "./src/convex-client.tsx",
+      "default": "./dist/convex-client.js"
+    },
+    "./auth-client": {
+      "types": "./src/auth-client.ts",
+      "default": "./dist/auth-client.js"
+    },
+    "./convex-provider": {
+      "types": "./src/convex-provider.tsx",
+      "default": "./dist/convex-provider.js"
+    },
+    "./vite": {
+      "types": "./src/vite.config.ts",
+      "default": "./dist/vite.config.js"
+    },
     "./tsconfig": "./src/tsconfig.base.json",
     "./stack.json": "./stack.json",
     "./DECISIONS.md": "./DECISIONS.md",
@@ -18,6 +33,7 @@
     "./AUTH.md": "./AUTH.md"
   },
   "files": [
+    "dist",
     "src",
     "CONVEX-BACKEND.md",
     "AUTH.md",
@@ -61,6 +77,8 @@
     "vite": "8.4.1"
   },
   "scripts": {
+    "build": "tsc6 -p tsconfig.build.json",
+    "preversion": "pnpm build",
     "skills:link": "node scripts/link-skills.mjs",
     "audit": "node scripts/audit.mjs"
   }

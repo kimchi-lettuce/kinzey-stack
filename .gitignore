@@ -1,5 +1,8 @@
 node_modules/
-dist/
+
+# dist/ is committed on purpose: it is what apps consume, and building on install
+# would need this package's own TypeScript on every install. Run `pnpm build`
+# before tagging — `preversion` does it for you.
 .env
 .env*.local
 

@@ -8,26 +8,40 @@ import {
 /**
  * Where the auth endpoints live, from the browser's point of view.
  *
- * In production this must be a path on the app's own origin ("/api/auth"), reverse
- * proxied to the Convex site by the host, because the app and the deployment are
- * different registrable domains: *.vercel.app and *.convex.cloud are both on the
- * Public Suffix List, so a cookie set by one is third-party to the other and gets
- * dropped. Sign-in then "succeeds" and every query arrives unauthenticated.
+ * In production this is `/api/auth` on the app's own origin, reverse proxied to the
+ * Convex site, because the app and the deployment are different registrable domains:
+ * *.vercel.app and *.convex.cloud are both on the Public Suffix List, so a cookie set
+ * by one is third-party to the other and gets dropped. Sign-in then "succeeds" and
+ * every query arrives unauthenticated.
  *
- * In development there is no proxy, so the Convex site URL is correct there.
- * `VITE_AUTH_BASE_URL` overrides both.
+ * Better Auth requires an absolute URL, so a path is resolved against the current
+ * origin here rather than rejected at runtime.
  */
-const baseURL =
-  (import.meta.env.VITE_AUTH_BASE_URL as string | undefined) ??
-  (import.meta.env.VITE_CONVEX_SITE_URL as string | undefined);
-
-if (!baseURL) {
-  throw new Error("VITE_AUTH_BASE_URL or VITE_CONVEX_SITE_URL is required");
+function authBaseUrl(): string {
+  const raw = (import.meta.env.VITE_AUTH_BASE_URL as string | undefined) ?? (import.meta.env.VITE_CONVEX_SITE_URL as string | undefined);
+  if (!raw) throw new Error("VITE_AUTH_BASE_URL or VITE_CONVEX_SITE_URL is required");
+  if (typeof window === "undefined") return raw;
+  return new URL(raw, window.location.origin).toString().replace(/\/$/, "");
 }
+
+const baseURL = authBaseUrl();
+
+/**
+ * True when auth is proxied through this page's own origin. Cookies are then
+ * first-party, and the cross-domain plugin — which mirrors the session into
+ * localStorage and trades one-time tokens — is not needed. Keeping it costs a
+ * storage write that a privacy-restricted browser can refuse, which surfaces as
+ * "Access to storage is not allowed from this context".
+ */
+const sameOriginAuth =
+  typeof window !== "undefined" && new URL(baseURL).origin === window.location.origin;
+
+const basePlugins = () =>
+  sameOriginAuth ? [convexClient()] : [convexClient(), crossDomainClient()];
 
 export const authClient = createAuthClient({
   baseURL,
-  plugins: [convexClient(), crossDomainClient()],
+  plugins: basePlugins(),
 });
 
 /**
@@ -42,7 +56,7 @@ export const authClient = createAuthClient({
 export function createAppAuthClient(extraPlugins: BetterAuthClientPlugin[] = []) {
   return createAuthClient({
     baseURL,
-    plugins: [convexClient(), crossDomainClient(), ...extraPlugins],
+    plugins: [...basePlugins(), ...extraPlugins],
   });
 }
 
