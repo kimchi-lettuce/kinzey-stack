@@ -423,7 +423,12 @@ export function createVerify(config) {
     for (const [route, label] of Object.entries(routes)) {
       try {
         await open(route);
-        if (/auth|signed/i.test(label) && flows.auth && (await pathname()) !== route) await flows.auth.run(ctx);
+        // Always sign in for an authenticated route. The old guard asked the
+        // pathname first, but an SPA answers /people and redirects a moment later,
+        // so it looked authenticated and captured the signed-out landing page.
+        // The auth flow is idempotent: it reports "already signed in" and returns.
+        const wantsAuth = /auth|signed/i.test(label);
+        if (wantsAuth && flows.auth) await flows.auth.run(ctx);
         await open(route);
     // A blank page screenshots successfully, so a blank PNG is a false pass:
     // "screenshot ✓" would then mean nothing. Wait for the app to put something on
@@ -433,9 +438,29 @@ export function createVerify(config) {
       `${route} to render content`,
       // Asked of the page rather than through `get text`, which returns an empty
       // string for some pages that plainly have text.
-      () => Number(ab("eval", "document.body.innerText.trim().length") || 0) > 0,
-      { timeout: 15_000 },
+      // Stable, not merely present: the first paint is the loading state, and a
+      // screenshot of a fallback that is about to be replaced is still the wrong
+      // page. Two identical samples 400ms apart means the live queries have landed.
+      () => {
+        const before = Number(ab("eval", "document.body.innerText.trim().length") || 0);
+        if (before === 0) return false;
+        const started = Date.now();
+        while (Date.now() - started < 400);
+        const after = Number(ab("eval", "document.body.innerText.trim().length") || 0);
+        return after === before && after > 0;
+      },
+      { timeout: 20_000 },
     );
+
+        // An image of the wrong page is not evidence. The redirect has had time to
+        // happen by now, so if we are not where the label claims, say so.
+        if (wantsAuth) {
+          const landed = await pathname();
+          if (landed !== route) {
+            throw new Error(`expected ${route} but the app rendered ${landed}`);
+          }
+        }
+
         const file = saveShot(route === "/" ? "root" : route.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, ""));
         shots.push({ route, label, file });
         record(`screenshot ${route}`, true, file.replace(root + "/", ""));
