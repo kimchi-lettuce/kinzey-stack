@@ -4,6 +4,13 @@ Dated decisions about the shared stack. Newest first. Same format as the app log
 
 **The rule for what belongs here:** if a decision would change how any *other* app on this stack builds, it is a stack decision. Product decisions stay in their own repo and link here.
 
+## 2026-12-12 — The test runner is part of the contract, at one version
+
+- **Decision:** every app on the stack runs `vitest` 5.1.2, recorded in `stack.json` under `tooling`. An app does not choose its own test-runner major.
+- **Why:** ChristOnline and Life Portal had already drifted to vitest 4 and vitest 5 on the same stack — the exact divergence `stack.json` exists to prevent, found by the second app rather than by a rule. A test runner is infrastructure, not a product decision: the same test should behave the same way in both apps.
+- **Why 5 and not 4:** vitest 5 peers on `vite ^6 || ^7 || ^8`, and the stack is on vite 8. Upgrading costs no second Vite, which was the only objection.
+- **Consequence:** an app's `test` script is its own, but the runner under it is shared. If a future major is needed, it moves here first and both apps follow, even when only one needs it.
+
 ## 2026-12-12 — Passkeys need the locally-installed auth component, not the published one
 
 - **Decision:** an app that wants passkeys owns the Better Auth component schema (Local Install: `defineComponent("betterAuth")` plus a generated `schema.ts` in `convex/betterAuth/`) rather than importing the published component. Until that is done, `passkey()` must not be registered at all.

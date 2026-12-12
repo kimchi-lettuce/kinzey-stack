@@ -32,5 +32,8 @@
     "@tanstack/solid-router": "2.0.0-rc.12",
     "@tanstack/router-plugin": "^1.168.42",
     "typescript": "npm:@typescript/typescript6@6.0.2"
+  },
+  "tooling": {
+    "vitest": "5.1.2"
   }
 }
