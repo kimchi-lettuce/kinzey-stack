@@ -44,3 +44,7 @@ Enforced sync (pnpm config dependencies + catalogs) is not set up. It requires t
 ## The decision rule
 
 If a decision would change how any *other* app on this stack builds, it belongs in `DECISIONS.md` here. Otherwise it belongs in the app's own log. App decisions that rest on a stack decision link here instead of restating it.
+
+## Releasing
+
+Apps consume this package as a git dependency pinned to a tag, so a change here is not visible to an app until it is tagged and the app's pin is bumped. See [`RELEASING.md`](RELEASING.md).
