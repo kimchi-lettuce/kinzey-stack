@@ -16,6 +16,7 @@ Currently applies to **christ-online** and **life-portal**.
 | `src/tsconfig.base.json` | Base compiler options |
 | `stack.json` | Canonical version set for every app |
 | `DECISIONS.md` | This stack's decision log |
+| `DESIGN.md` | Project-agnostic design principles + measurable standards (D1–D12) |
 
 ## What does not live here
 

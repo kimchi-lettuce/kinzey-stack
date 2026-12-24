@@ -4,6 +4,13 @@ Dated decisions about the shared stack. Newest first. Same format as the app log
 
 **The rule for what belongs here:** if a decision would change how any *other* app on this stack builds, it is a stack decision. Product decisions stay in their own repo and link here.
 
+## 2026-12-24 — Design standards are stack-level and measurable
+
+- **Decision:** `DESIGN.md` holds project-agnostic design principles and a minimal set of measurable standards (D1–D12: contrast, type scale, spacing scale, radius, targets, status labels, numbers, motion, focus, states, measure, agent bridge), each with a target and a check. Brand, palette and layout stay per product.
+- **Why:** both apps hand-rolled UI and drifted in small ways (inconsistent radii, colour-only status, unformatted numbers, missing states). "Make it prettier" is not reviewable; "≤ 4 type sizes per screen" and "status is colour + label" are. A short list of checkable rules is cheaper than a design system.
+- **Consequence:** UI review includes the DESIGN.md checklist. New standards are added there first with a target and check, then adopted per app. A preference that cannot be checked in ~10 seconds is not a standard yet.
+- **Revisit trigger:** a rule that is ignored twice, or a rule that needs automation (a test or verify flow) to hold.
+
 ## 2026-12-24 — Charts use TanStack Charts through a local Solid 2 adapter
 
 - **Decision:** charts use `@tanstack/charts` 1.6.1, imported through `@kinzey/stack/chart` (`src/chart.tsx`). That component is a Solid 2 binding over the framework-neutral DOM host `mountChart`; the published Solid adapter is not used. The package is in `stack.json` under `ui`.
