@@ -24,6 +24,7 @@ The reason stack skills live beside the code rather than in a notes vault: a ski
 | `pr-description` | Writing the description for the current branch before opening a PR |
 | `was-now` | A change to what people see — record before and after and publish them side by side |
 | `perf-investigation` | A performance claim to check before implementing it |
+| `catchup` | Returning after a gap or a fresh session; briefs the owner on what needs them, what changed, and any new terms — read-only |
 
 ## Linking them into an app
 
