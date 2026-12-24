@@ -11,6 +11,7 @@ Currently applies to **christ-online** and **life-portal**.
 | `src/convex-client.tsx` | Convex client, provider, `useQuery`, auth token fetcher |
 | `src/auth-client.ts` | Better Auth client + the cross-domain storage helper |
 | `src/convex-provider.tsx` | The app-level provider component |
+| `src/chart.tsx` | `Chart` — TanStack Charts in Solid 2, binding the framework-neutral DOM host |
 | `src/vite.config.ts` | `createViteConfig()` — the shared build pipeline |
 | `src/tsconfig.base.json` | Base compiler options |
 | `stack.json` | Canonical version set for every app |
@@ -20,7 +21,7 @@ Currently applies to **christ-online** and **life-portal**.
 
 - **Design tokens or brand.** Each product owns its look. ChristOnline is warm paper and steel blue; Life Portal is dark. Only the *names* are worth agreeing on.
 - **Anything app-specific.** `convex/` schema and domains, routes, components, product docs.
-- **The UI components themselves.** The stack's choice of UI primitives is **Vercel UI SDK** (`@ui-sdk/solid` + `@ui-sdk/core`), styled with Tailwind, with styled starting points copied from the **shadcn.io Solid registry using the `ui-sdk` base**. Components are copied into each app's own files, so nothing UI lives in this package. Kobalte is *not* adopted (no agent control). See `DECISIONS.md` → "UI primitives are Vercel UI SDK" for the full reasoning, the `optimizeDeps.exclude` requirement, and the per-app agent bridge.
+- **The UI components themselves.** The stack's choice of UI primitives is **Vercel UI SDK** (`@ui-sdk/solid` + `@ui-sdk/core`), styled with Tailwind, with styled starting points copied from the **shadcn.io Solid registry using the `ui-sdk` base**. Components are copied into each app's own files, so nothing UI lives in this package. Kobalte is *not* adopted (no agent control). See `DECISIONS.md` → "UI primitives are Vercel UI SDK" for the full reasoning, the `optimizeDeps.exclude` requirement, and the per-app agent bridge. `src/chart.tsx` is the exception that proves the rule: it carries no markup or styling, only the Solid 2 lifecycle binding TanStack does not ship yet.
 
 ## Status
 

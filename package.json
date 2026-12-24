@@ -1,12 +1,13 @@
 {
   "name": "@kinzey/stack",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "The shared SolidJS + Convex application stack for Kinzey's apps.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
     "./convex-client": "./src/convex-client.tsx",
     "./auth-client": "./src/auth-client.ts",
+    "./chart": "./src/chart.tsx",
     "./convex-provider": "./src/convex-provider.tsx",
     "./vite": {
       "types": "./src/vite.config.ts",
@@ -34,12 +35,16 @@
   "peerDependencies": {
     "@convex-dev/better-auth": "^0.13.1",
     "@solidjs/web": "^2.0.0",
+    "@tanstack/charts": "^1.6.1",
     "better-auth": "^1.7.30",
     "convex": "^1.46.0",
     "solid-js": "^2.0.0"
   },
   "peerDependenciesMeta": {
     "@solidjs/vite-plugin": {
+      "optional": true
+    },
+    "@tanstack/charts": {
       "optional": true
     },
     "@tailwindcss/vite": {

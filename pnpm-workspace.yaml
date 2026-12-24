@@ -1,2 +1,10 @@
 allowBuilds:
   esbuild: true
+
+# @tanstack/charts declares its Solid peer as ^1.8 because the published Solid
+# adapter was only tested there. The stack imports the framework-neutral engine
+# and DOM host (src/chart.tsx), never the Solid 1 adapter, so Solid 2.0.5 is
+# fine. Apps that install the package need the same rule in their own config.
+peerDependencyRules:
+  allowedVersions:
+    "@tanstack/charts>solid-js": "2"

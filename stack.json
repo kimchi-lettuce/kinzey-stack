@@ -23,6 +23,7 @@
     "@kobalte/core": "2.1.0"
   },
   "ui": {
+    "@tanstack/charts": "1.6.1",
     "@ui-sdk/solid": "0.1.0-beta.26",
     "@ui-sdk/core": "0.1.0-beta.26",
     "tailwindcss": "4.3.5",
