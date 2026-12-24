@@ -16,9 +16,15 @@ the same everywhere. Minimal on purpose: add a rule only when it keeps biting.
 4. **Controls look like controls.** Buttons, inputs and selects carry a border
    or fill; hover and keyboard focus are always visible; navigation links are
    not underlined prose.
-5. **Density with air.** A 4px spacing scale, one page max-width, and comfortable
+5. **Colour carries meaning, not decoration.** One accent hue for neutral data
+   (bars, lines, rows); distinct/muted hues only where the colour *means*
+   something (income vs giving vs lumps, status). Never a rainbow per item —
+   the label is the identity. Data colours are muted (mid-chroma, ~55–70%
+   lightness); bright saturated colour is reserved for small areas: status
+   pills, the single highlighted value.
+6. **Density with air.** A 4px spacing scale, one page max-width, and comfortable
    row heights beat cramped tables and sprawling cards.
-6. **Agent-controllable.** Interactive controls are `@ui-sdk/solid` components
+7. **Agent-controllable.** Interactive controls are `@ui-sdk/solid` components
    with readable labels, so `window.agent.snapshot()` lists them. (Stack
    decision, 2026-12-24.)
 
@@ -41,6 +47,7 @@ or an agent verifies it.
 | D10 | States | loading, empty, error (and partial, where it exists) each render text | inspect routes |
 | D11 | Measure | content max-width ≤ 1280px; prose blocks ≤ 75ch | inspect layout |
 | D12 | Agent bridge | `window.agent.snapshot()` lists every interactive control by label | console / verify |
+| D13 | Colour budget | one accent hue for neutral data; ≤ 3 semantic hues; data colours muted (no full-saturation rainbow per item); bright only for small areas | inspect chart / palette audit |
 
 ## Review checklist
 
