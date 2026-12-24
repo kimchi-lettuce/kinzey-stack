@@ -11,6 +11,16 @@ Dated decisions about the shared stack. Newest first. Same format as the app log
 - **Consequence:** UI review includes the DESIGN.md checklist. New standards are added there first with a target and check, then adopted per app. A preference that cannot be checked in ~10 seconds is not a standard yet.
 - **Revisit trigger:** a rule that is ignored twice, or a rule that needs automation (a test or verify flow) to hold.
 
+## 2026-12-24 — Tables stay plain HTML; TanStack Table is a candidate
+
+- **Decision:** tables are hand-written `<table>` + `<For>`. `@tanstack/solid-table` 9.3.7 is parked in `stack.json` `candidates`; no app installs it and the stack ships no adapter for it.
+- **Why not 9.3.7:** its `solid-js` peer is `>=1.3`, an open range that **accepts** Solid 2.0.5 silently, so `pnpm install` succeeds with no warning and the app fails at build or run time — the v9 Solid adapter uses APIs Solid 2 removed (`solid-js/store`, `createComputed`, `mergeProps`/`splitProps`, `onMount`, `batch`). That is a worse failure mode than Charts had, where the `^1.8` peer at least refused.
+- **Why the range still lies:** TanStack/table#6643 (2026-10-28) caps the peer at `^1` so an install warns instead of pairing a Solid 1 adapter with Solid 2. It is still unmerged, so the open range is what ships.
+- **Why no local wrapper, unlike charts:** a chart adapter is thin glue over a framework-neutral host (`mountChart`); a table adapter *is* the reactivity layer — table-core's state atoms and memoized row models wired to Solid signals and memos. There is nothing framework-neutral to mount. Solid 2 support is open PR TanStack/table#6648 (ryansolid, 2026-11-03, a new major v10: +2381/−1766 across 218 files), so a hand-written bridge would be roughly 600 lines of adapter to throw away when v10 lands.
+- **What we actually have:** two hand-written tables in Life Portal — the month ledger (search + category filter) and a trip breakdown — with no sorting, pagination, virtualization or column resizing. Plain `<table>` carries them, and ChristOnline has none yet.
+- **Context:** `@tanstack/solid-router` 2.0.0-rc.12 is the only TanStack Solid package on the stack with a Solid 2 build; the query and table adapters are still on their Solid 1 majors.
+- **Revisit trigger:** TanStack/table#6648 merges and v10 is released with a Solid 2 peer. Then move the candidate pin to the v10 version, adopt it in the same commit in both apps, and delete whatever hand-rolled table logic it replaces.
+
 ## 2026-12-24 — Charts use TanStack Charts through a local Solid 2 adapter
 
 - **Decision:** charts use `@tanstack/charts` 1.6.1, imported through `@kinzey/stack/chart` (`src/chart.tsx`). That component is a Solid 2 binding over the framework-neutral DOM host `mountChart`; the published Solid adapter is not used. The package is in `stack.json` under `ui`.

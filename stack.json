@@ -20,7 +20,8 @@
     "@confect/core": "10.0.0",
     "@confect/server": "10.0.0",
     "@confect/cli": "10.0.0",
-    "@kobalte/core": "2.1.0"
+    "@kobalte/core": "2.1.0",
+    "@tanstack/solid-table": "9.3.7"
   },
   "ui": {
     "@tanstack/charts": "1.6.1",
