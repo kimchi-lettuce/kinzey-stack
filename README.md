@@ -20,12 +20,13 @@ Currently applies to **christ-online** and **life-portal**.
 
 - **Design tokens or brand.** Each product owns its look. ChristOnline is warm paper and steel blue; Life Portal is dark. Only the *names* are worth agreeing on.
 - **Anything app-specific.** `convex/` schema and domains, routes, components, product docs.
+- **The UI components themselves.** The stack's choice of UI primitives is **Vercel UI SDK** (`@ui-sdk/solid` + `@ui-sdk/core`), styled with Tailwind, with styled starting points copied from the **shadcn.io Solid registry using the `ui-sdk` base**. Components are copied into each app's own files, so nothing UI lives in this package. Kobalte is *not* adopted (no agent control). See `DECISIONS.md` → "UI primitives are Vercel UI SDK" for the full reasoning, the `optimizeDeps.exclude` requirement, and the per-app agent bridge.
 
 ## Status
 
 **Wired into both apps.** ChristOnline and Life Portal import `convex-client`, `auth-client`, and the Convex provider from here; their local copies are deleted. Both apps also declare `optimizeDeps.exclude: ["@kinzey/stack"]` and a `server.fs.allow` entry for this directory, because the package ships TypeScript source and is linked from outside their checkouts.
 
-Both apps currently depend on it by relative `link:` path, which works on the author's machine and nowhere else. **Before either app is committed with this wiring, publish the package or move it to a git dependency** — otherwise a fresh clone cannot install.
+Both apps consume the package as a git dependency (`github:kimchi-lettuce/kinzey-stack#vX.Y.Z`), so a fresh clone installs without a sibling checkout and Vercel can build from source. Local live editing still works through `link:` when needed. See `RELEASING.md`.
 
 Still local to each app, deliberately:
 

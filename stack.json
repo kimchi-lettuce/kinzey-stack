@@ -19,10 +19,12 @@
     "$comment": "Looked at, not adopted. Pinned so that if one ever lands, both apps adopt the same version. No app installs these and nothing in `runtime` depends on them; see the DECISIONS.md entry for the revisit trigger on each. `@effect/atom-solid` belongs in this class too but has no pin, because the Atom decision rejected it without choosing a version.",
     "@confect/core": "10.0.0",
     "@confect/server": "10.0.0",
-    "@confect/cli": "10.0.0"
+    "@confect/cli": "10.0.0",
+    "@kobalte/core": "2.1.0"
   },
   "ui": {
-    "@kobalte/core": "2.1.0",
+    "@ui-sdk/solid": "0.1.0-beta.26",
+    "@ui-sdk/core": "0.1.0-beta.26",
     "tailwindcss": "4.3.5",
     "@tailwindcss/vite": "4.3.5"
   },

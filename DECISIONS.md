@@ -4,6 +4,18 @@ Dated decisions about the shared stack. Newest first. Same format as the app log
 
 **The rule for what belongs here:** if a decision would change how any *other* app on this stack builds, it is a stack decision. Product decisions stay in their own repo and link here.
 
+## 2026-12-24 — UI primitives are Vercel UI SDK, consumed through shadcn.io Solid
+
+- **Decision:** Both apps use `@ui-sdk/solid` + `@ui-sdk/core` (`0.1.0-beta.26`) as the primitive layer for interactive UI, styled with Tailwind. When a styled starting point is wanted, copy it from the **shadcn.io Solid registry using the `ui-sdk` base**. `@kobalte/core` is not adopted.
+- **Why UI SDK:** it is the only Solid 2 primitive library whose components expose themselves to agents — `createAgent` gives `snapshot`, `query` and `act` against live component state, and `registerTools` publishes the same tools over WebMCP. Agents read a labelled field and call its action instead of scraping the DOM or simulating clicks. It requires Solid 2 (`solid-js` and `@solidjs/web` >= 2.0.0, < 3), which the stack is on.
+- **Why shadcn.io on the `ui-sdk` base and not its default:** shadcn.io Solid defaults to Ark UI; `ui-sdk` is its second base. The `ui-sdk` base gives styled Tailwind components that already ride the agent bridge, which is what we want. Ark UI has no agent hooks and its Solid 2 support only merged on 2026-12-14/15 — too fresh to be the default. Components are copied into each app (no runtime package to keep updated); styling stays per-product in each app's own tokens.
+- **Why not Kobalte:** accessible, stable on Solid 2, but it has no `createAgent` or WebMCP. Wrapping every primitive ourselves is exactly the work this avoids. Stays a candidate for apps that do not want agent control.
+- **Consequence for build config:** `optimizeDeps.exclude` must include `@ui-sdk/core` alongside `@kinzey/stack`. The UI SDK docs are explicit: a core entry the app imports (e.g. `@ui-sdk/core/tabs`) bundled separately from the copy `@ui-sdk/solid` loads makes the components throw in development.
+- **Consequence for styling:** import `@ui-sdk/core/layer.css` before Tailwind and `@ui-sdk/core/web.css` in `layer(components)` after it. Parts carry `data-slot` and state attributes (`data-disabled`, `data-highlighted`, `data-pressed`); style with Tailwind utilities on those rather than generated IDs.
+- **Agent bridge per app:** create one `createAgent()` at startup before the app renders and expose it as `window.agent` (`src/library/agent.ts` in Life Portal). `registerTools(agent, { allow })` publishes snapshot/query/act over WebMCP where the browser supports `document.modelContext`. The `allow` callback is where a human-confirm policy goes.
+- **Where applied now:** Life Portal — the finance entry form and draft controls (`Button`, `Input`, `Select`) and the agent bridge. ChristOnline adopts the packages and bridge when it next builds interactive components; existing hand-rolled controls are not rewritten just to switch libraries.
+- **Revisit trigger:** UI SDK leaves beta with a breaking shape change, or the shadcn.io registry becomes a gate that blocks copying components without a paid token.
+
 ## 2026-12-12 — Consumed as a git dependency; only the Node-loaded entry is compiled
 
 - **Decision:** apps depend on `github:kimchi-lettuce/kinzey-stack#vX.Y.Z`, pinned to a tag. `exports` keeps TypeScript for every entry a bundler compiles, and ships **compiled JavaScript only for `./vite`**, in `dist/`. `dist/` is committed, because a git install gets no build step of its own; `preversion` builds it so a tag cannot be cut stale.
