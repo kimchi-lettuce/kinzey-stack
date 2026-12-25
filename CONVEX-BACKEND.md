@@ -100,6 +100,19 @@ When changing the backend:
 4. Run the repository typecheck/build (`pnpm typecheck`).
 5. Show changed files and await explicit approval before any commit.
 
+## Table naming and renames
+
+Convex has **one flat table namespace and no folders**. `convex/domains/<domain>/` is code layout only; the dashboard lists all tables alphabetically, and mounted components (`convex.config.ts`) are the only separate namespace. A table name is global, load-bearing API: it appears in generated bindings, `ctx.db.query(...)`, grep results and agent context.
+
+- **Prefix new tables with their owning domain:** `finance_transactions`, `chat_threads`, `property_listings`, `platform_config`. Avoid bare nouns (`transactions`, `config`) that only make sense inside a folder. Unprefixed tables in an existing app are legacy: keep them until a real migration; do not add new bare names.
+- **Keep a table map in each domain README:** table → what it holds, and what never belongs in it. Put the critical invariants next to the table definition too — e.g. the card ledger vs monthly commitments.
+- **Convex cannot rename a table in place.** A rename is a staged migration, never a cosmetic edit:
+  1. Add the new tables *alongside* the old ones in schema.
+  2. Export data, rewrite JSONL table names, import into the new tables (export/import preserves `_id` and `_creationTime`, so audit references stay valid). Rehearse on the dev deployment.
+  3. Update schema + code/queries, run typecheck, tests and verify flows.
+  4. Deploy, verify prod, then drop the old tables in a follow-up deploy.
+- **Do not rename during an unrelated change.** If a name is merely inconsistent, document the legacy map; rename only when the cleanup is worth owning the cutover.
+
 ## Migration discipline
 
 Use small, reviewable slices. The initial starter functions may remain at the Convex root until a natural domain migration slice is chosen. Do not perform a wholesale rewrite to "apply" this standard; move code when it can be named confidently under its owning domain.

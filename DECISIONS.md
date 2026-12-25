@@ -4,6 +4,22 @@ Dated decisions about the shared stack. Newest first. Same format as the app log
 
 **The rule for what belongs here:** if a decision would change how any *other* app on this stack builds, it is a stack decision. Product decisions stay in their own repo and link here.
 
+## 2026-12-25 — Convex table names are flat, domain-prefixed, and renamed only by staged migration
+
+- **Decision:** New Convex tables carry their owning domain's prefix (`finance_*`, `chat_*`, `property_*`, `platform_*`), and each domain README records a table map. Existing unprefixed tables are treated as legacy until a deliberate migration; no ad-hoc renames. A rename means add new tables alongside old, export/import into the new names (preserving IDs/creation times), switch code, verify dev then prod, and drop old tables in a later deploy.
+- **Why:** Convex has no table folders or namespaces — tables are one flat alphabetical list, and components are the only separate namespace. Table names are global API and navigation context for code, generated bindings and agents; inconsistent bare names invite wrong-table writes and misleading assumptions. There is no in-place rename, so treating one as cosmetic hides a live-data cutover.
+- **Consequence:** Dashboard tidiness alone is not a reason to rename. New tables pay the prefix tax; a future rename needs its own migration plan and verification. Document the current table map in the app/domain README so readers do not have to grep.
+- **Where recorded:** `CONVEX-BACKEND.md` → “Table naming and renames”; Life Portal's schema/domain docs carry the current legacy map.
+
+## 2026-12-25 — Agent chat uses Convex Agent; UI is an app-owned Solid shell
+
+- **Decision:** Persistent agent chats use `@convex-dev/agent` (`0.7.14`, with `ai` 7.1.20 and `convex` ≥1.48) registered per app in `convex/convex.config.ts`. Threads, messages, streaming deltas and tool calls live in the component; auth, thread ownership, prompts, tools and rate limits stay in each app's domain code. The chat shell is app-owned Solid + `@ui-sdk/solid` primitives, following the shadcn.io **UI SDK base** patterns (`Trace`, `Confirmation`, `Message`, `Prompt Input`) and not a React chat runtime.
+- **Why:** the agent runtime is the fiddly part (durable threads, tool loops, streaming deltas, retries); Convex Agent owns it without adding a second backend. The React chat kits (assistant-ui Solid is `0.0.1`/incomplete, AI SDK Solid deprecated, Kitn pre-alpha) would fight the UI SDK stack decision. A thin Solid shell using the same `@kinzey/stack/convex-client` query hook is smaller than adapting a foreign styling/runtime.
+- **Generative UI contract:** model tools may only **propose** structured blocks (e.g. `present_ledger_update` → rows validated by app code); the app renders whitelisted components and a confirm mutation is the only write path. Approval/confirmation blocks use the same rule. No model-authored HTML/JS and no model writes without a user-confirmed mutation.
+- **Where applied now:** Life Portal finance chat (streaming trace auto-collapse, editable ledger table, confirm + idempotency, per-user threads, bounded 20-message context). ChristOnline adopts the same runtime decision and UI SDK patterns when its chat lands; its tools and permissions stay app-specific.
+- **Cost of drift:** `convex` is now 1.52.0 in Life Portal. ChristOnline should bump to the same version before adopting Agent in the same sitting; do not copy the chat shell into ChristOnline until it has a real chat use case.
+- **Revisit trigger:** assistant-ui ships a stable Solid 2 package that uses UI SDK, or another app needs a shared chat shell; then extract the shell to the stack (not before).
+
 ## 2026-12-24 — Design standards are stack-level and measurable
 
 - **Decision:** `DESIGN.md` holds project-agnostic design principles and a minimal set of measurable standards (D1–D12: contrast, type scale, spacing scale, radius, targets, status labels, numbers, motion, focus, states, measure, agent bridge), each with a target and a check. Brand, palette and layout stay per product.

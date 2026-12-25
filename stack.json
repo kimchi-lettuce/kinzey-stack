@@ -8,7 +8,7 @@
   "runtime": {
     "solid-js": "2.0.5",
     "@solidjs/web": "2.0.5",
-    "convex": "1.46.0",
+    "convex": "1.52.0",
     "better-auth": "1.7.30",
     "@convex-dev/better-auth": "0.13.1",
     "effect": "4.0.1",
