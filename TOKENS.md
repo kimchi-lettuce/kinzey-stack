@@ -9,8 +9,14 @@ ChristOnline is warm paper and steel blue. Life Portal is dark. A finance chart 
 - Implement these names with your own values.
 - Do not add a product's brand hue under a shared name. If you need something new, add it under a product-specific name, and propose the shared one here if a second app wants it.
 - Never read a raw palette value in a component. Read the semantic name.
+- Every token has a **light and a dark value**; the same components paint in both
+  appearances. The values are yours, the two-appearance shape is not.
+- The raw-palette rule is a wall, not a preference: `kinzey-check-tokens` fails
+  the build on a raw palette utility in `src/` (see "Enforcement").
 
-Convention: CSS custom properties are named `--co-*`; Tailwind maps them to `--color-*`, `--radius-*`, and `--shadow-*`.
+Convention: CSS custom properties are named per product (`--co-*` in
+ChristOnline, `--lp-*` in Life Portal); Tailwind maps them to `--color-*`,
+`--radius-*`, and `--shadow-*`.
 
 ## Required
 
@@ -103,6 +109,75 @@ A product may add these; consumers must not assume they exist.
 - `accent-active`, `danger-hover`, `on-danger` — required if the product uses the shared `Button` and its `danger` variant; ChristOnline ships them.
 - `font-serif`, `font-mono`, `tracking-tight`
 - `duration-fast`, `duration`, `ease`
+
+## Two appearances (light and dark)
+
+Both apps ship **light**, **dark**, and **system** (follow the OS). Tokens exist
+so that is a values change, not a screen-by-screen migration.
+
+- **Values, per appearance.** Each token has a light and a dark value. Dark is
+  not an afterthought: check both before merging a screen.
+- **Swap with one attribute.** Put `data-theme="light" | "dark"` on `<html>`
+  and set `color-scheme` to the same value, so form controls, scrollbars and the
+  UI SDK's `light-dark()` tokens follow the chosen appearance rather than the OS.
+  In Tailwind v4, `@theme inline { --color-ink: var(--lp-ink); }` leaves the
+  variable reference inside the utility, so flipping the attribute repaints
+  without rebuilding CSS.
+- **Text on a soft tint needs its own value.** A colour used as a solid fill
+  (`accent`, `success`, `warning`, `danger`) and as text on a soft tint of
+  itself usually needs different lightness in light mode. Life Portal ships
+  `--lp-accent-ink`, `--lp-success-ink`, `--lp-warning-ink` and
+  `--lp-danger-ink` alongside the fills, plus `on-accent` for text on a solid
+  fill.
+- **Mechanism lives in the stack:** `createTheme` from `@kinzey/stack/theme`
+  owns mode resolution (`light` / `dark` / `system`), the
+  `prefers-color-scheme` listener, `data-theme` + `color-scheme`,
+  `<meta name="theme-color">` and the iOS standalone status bar, the local copy
+  for first paint, and `follow()` for a server-stored value. The app passes its
+  storage key and chrome colours:
+
+  ```ts
+  import { createTheme } from "@kinzey/stack/theme";
+
+  export const theme = createTheme({
+    storageKey: "life-portal.theme",
+    colors: { light: "#f6f8fb", dark: "#0b111a" },
+  });
+  ```
+
+  Import that module before the first render and call
+  `theme.follow(() => prefs.data()?.theme)` in the app shell.
+- **Persistence stays per app, in Convex:** one row per authenticated user
+  (`platform_preferences`: `userId`, `theme` as the closed union
+  `light | dark | system`, `updatedAt`), a `getPreferences` query and a
+  `setTheme` mutation that authenticate first and reject unknown values. The
+  local copy paints the first frame; the stored value wins once the query
+  lands, so the choice follows the person from laptop to phone.
+
+## Enforcement
+
+`kinzey-check-tokens` (the bin from this package, also exported as
+`@kinzey/stack/check-tokens`) scans `src/` and exits non-zero on a raw palette
+read:
+
+- Tailwind palette utilities — `text-white`, `bg-sky-500/15`,
+  `border-t-white/8`, `hover:bg-amber-300`, `from-emerald-400`,
+  `ring-rose-500`, … with any variant prefix.
+- Arbitrary colour values inside a colour utility — `bg-[oklch(...)]`,
+  `text-[#1b1408]`, `shadow-[inset_0_-1px_0_rgb(...)]`.
+
+It skips tests, generated files (`routeTree.gen.ts`) and comment-only lines.
+A deliberate exception carries a reason on the same line or the line above:
+
+```tsx
+{/* tokens-allow: modal scrim is theme-agnostic */}
+<DialogBackdrop class="fixed inset-0 bg-black/60" />
+```
+
+Wire it into the app's CI after `typecheck` (`"check:tokens":
+"kinzey-check-tokens"`, then `pnpm check:tokens`). A new screen that reaches
+for `text-white` fails the pull request instead of waiting for the next
+appearance change. CI wiring is in `CI.md`.
 
 ## Charts
 

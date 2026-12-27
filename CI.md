@@ -65,11 +65,18 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
       - run: pnpm typecheck
+      - run: pnpm check:tokens
 ```
 
 `pnpm/action-setup@v4` reads `packageManager` from `package.json`; do not also
 pass `version` or it errors on the duplicate. No secrets are needed for this
 workflow.
+
+`pnpm check:tokens` runs the `kinzey-check-tokens` bin from this package, which
+fails on raw palette utilities in `src/` (`text-white`, `bg-sky-500`,
+`bg-[#fff]`, …). Add `"check:tokens": "kinzey-check-tokens"` to the app's
+scripts. The rule, the `tokens-allow: <reason>` escape hatch and what counts as
+a raw colour are in `TOKENS.md` → "Enforcement".
 
 ## Optional: GitHub Actions owns both deploys
 
@@ -90,7 +97,8 @@ Use this only if you want one pipeline instead of Vercel's git build:
 - [ ] `npx convex deployment token create <name> --deployment prod`
 - [ ] Vercel Production env: `CONVEX_DEPLOY_KEY` + the app's `VITE_*` values
 - [ ] `vercel.json`: `buildCommand` = `npx convex deploy --cmd 'pnpm build'`
-- [ ] `.github/workflows/ci.yml` (tests + typecheck)
+- [ ] `.github/workflows/ci.yml` (tests + typecheck + token check)
+- [ ] `scripts`: `"check:tokens": "kinzey-check-tokens"` and the CI step that runs it
 - [ ] Push a commit to `main` and confirm: Actions green, Vercel deploy runs
       Convex first, production works
 

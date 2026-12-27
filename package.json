@@ -20,10 +20,13 @@
     "./verify": "./src/verify/runner.mjs",
     "./CONVEX-BACKEND.md": "./CONVEX-BACKEND.md",
     "./AUTH.md": "./AUTH.md",
-    "./CI.md": "./CI.md"
+    "./CI.md": "./CI.md",
+    "./theme": "./src/theme.ts",
+    "./check-tokens": "./scripts/check-tokens.mjs"
   },
   "files": [
     "dist",
+    "scripts/check-tokens.mjs",
     "src",
     "CONVEX-BACKEND.md",
     "AUTH.md",
@@ -74,6 +77,11 @@
     "build": "tsc6 -p tsconfig.build.json",
     "preversion": "pnpm build",
     "skills:link": "node scripts/link-skills.mjs",
-    "audit": "node scripts/audit.mjs"
+    "audit": "node scripts/audit.mjs",
+    "test": "node --test scripts/*.test.mjs",
+    "tokens:check": "node scripts/check-tokens.mjs"
+  },
+  "bin": {
+    "kinzey-check-tokens": "./scripts/check-tokens.mjs"
   }
 }

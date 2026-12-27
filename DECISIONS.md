@@ -4,6 +4,14 @@ Dated decisions about the shared stack. Newest first. Same format as the app log
 
 **The rule for what belongs here:** if a decision would change how any *other* app on this stack builds, it is a stack decision. Product decisions stay in their own repo and link here.
 
+## 2026-12-28 — Appearance is a stack mechanism; reading a raw palette colour fails CI
+
+- **Decision:** The light/dark/system mechanism ships as `@kinzey/stack/theme` (`createTheme`: mode resolution, `prefers-color-scheme` listener, `data-theme` + `color-scheme`, meta chrome, local first paint, `follow()` for a server-stored value). The token contract's raw-palette rule is enforced by `kinzey-check-tokens` from this package, run in each app's CI. `TOKENS.md` now requires light **and** dark values for every token. Token **values** still stay per product (unchanged 2026-12-10 decision).
+- **Why:** Life Portal shipped dark-only and then added light mode; ~900 raw `white` / `sky-*` / `oklch` utilities across 30 files had to be converted by script and reviewed, because components read `text-white` / `bg-sky-500` instead of the contract's names. The contract existed as prose and nothing failed when a screen ignored it. The appearance *plumbing* is identical in every app and easy to get subtly wrong (the UI SDK's `light-dark()` tokens follow `color-scheme`, not `data-theme`); the values are not shared.
+- **Consequence:** an app keeps its own token file (`--<app>-*`, light + dark values), its own per-user preference row (`platform_preferences` shape: userId, closed-union theme, updatedAt) and its account-menu UI; it imports `createTheme`, calls `theme.follow(() => prefs.data()?.theme)` in the shell, and adds `pnpm check:tokens` to CI. Deliberate raw values (brand marks, modal scrims) are marked `tokens-allow: <reason>` on the line or the line above.
+- **First adopter:** Life Portal (2026-12-28) — tokens landed; adopts the shared module and the CI guard on its next stack tag bump. ChristOnline does the same when it adds an appearance switch.
+- **Revisit trigger:** a third app needs more than light/dark/system (e.g. high contrast), or the guard's false positives become noisy enough that `tokens-allow` stops meaning "deliberate".
+
 ## 2026-12-27 — Deploys are ordered backend-first and gated by tests; the CI workflow stays per app
 
 - **Decision:** A push to `main` deploys. Convex schema/functions deploy **before** the SPA that calls them, and `pnpm test` + `pnpm typecheck` gate it. The default wiring is Vercel's git build running `npx convex deploy --cmd 'pnpm build'` with a Production-only `CONVEX_DEPLOY_KEY`, plus a small `.github/workflows/ci.yml` for the tests. The recipe and snippets live in `CI.md`.
