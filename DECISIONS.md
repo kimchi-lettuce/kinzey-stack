@@ -4,6 +4,15 @@ Dated decisions about the shared stack. Newest first. Same format as the app log
 
 **The rule for what belongs here:** if a decision would change how any *other* app on this stack builds, it is a stack decision. Product decisions stay in their own repo and link here.
 
+## 2026-12-27 — Deploys are ordered backend-first and gated by tests; the CI workflow stays per app
+
+- **Decision:** A push to `main` deploys. Convex schema/functions deploy **before** the SPA that calls them, and `pnpm test` + `pnpm typecheck` gate it. The default wiring is Vercel's git build running `npx convex deploy --cmd 'pnpm build'` with a Production-only `CONVEX_DEPLOY_KEY`, plus a small `.github/workflows/ci.yml` for the tests. The recipe and snippets live in `CI.md`.
+- **Why ordered:** previously Vercel auto-deployed the SPA on push while Convex was deployed by hand. A push that touched schema or functions shipped a frontend calling endpoints that were not live yet — exactly the failure mode a feature merge creates.
+- **Why the workflow is per app, not in this package:** the secrets, ids and `VITE_*` env are app-specific; this repo is private, so GitHub cannot call a reusable workflow from it; and a shared workflow would make every app's CI change wait on a stack tag bump. The shared part is the rule and the template (`CI.md`).
+- **Consequence:** every new app on the stack adopts `CI.md`: production deploy key in Vercel Production only (never Preview — a preview build would push to prod Convex), `buildCommand` set to `convex deploy --cmd 'pnpm build'`, tests workflow in the app. A repo-local `scripts/deploy.mjs` prebuilt deploy is a manual escape hatch and must run `npx convex deploy` first.
+- **Known limit:** Vercel CLI cannot mint a token from an OAuth session (`classic_token_required`); a fully in-house Actions pipeline needs a dashboard-created Vercel token. Until then the Vercel git build is the deploy path and Actions runs the tests.
+- **First adopter:** Life Portal (2026-12-27). ChristOnline follows the same recipe when it next changes deploy config.
+
 ## 2026-12-25 — Convex table names are flat, domain-prefixed, and renamed only by staged migration
 
 - **Decision:** New Convex tables carry their owning domain's prefix (`finance_*`, `chat_*`, `property_*`, `platform_*`), and each domain README records a table map. Existing unprefixed tables are treated as legacy until a deliberate migration; no ad-hoc renames. A rename means add new tables alongside old, export/import into the new names (preserving IDs/creation times), switch code, verify dev then prod, and drop old tables in a later deploy.
@@ -118,7 +127,7 @@ Dated decisions about the shared stack. Newest first. Same format as the app log
 - **Why:** Verification is the bottleneck that sits above parallelism. An agent that cannot see the result of its own change leaves a human as the serial verifier, so more workers buys more unreviewed diffs rather than more shipped work — naive parallelization just produces slop faster. A fixed surface also means an agent moves between apps without relearning how to look at one, and that "done" arrives with evidence attached instead of an opinion. This is the rung that unlocks many agents; the reverse order does not hold.
 - **Minimum surface:** `doctor` reports the environment and names what is missing; `snapshot` returns the accessibility tree; `screenshot` saves a PNG; `console` returns errors from a fresh load; `flow <name>` asserts on a pathname or a count, not on pixels; `report` runs all of it and writes a file. Exit codes are meaningful: 0 pass, 1 failure, 2 environment problem.
 - **What is deliberately not shared:** the flows, the routes, the account a flow signs in as. Those are product. A shared driver becomes one file holding two apps' journeys, and the first divergence makes it unreadable.
-- **Not yet a rule:** CI wiring. `agent-browser` is a global CLI on the author's machine, so this gates agents, not pull requests. Playwright still owns anything that must run in CI.
+- **CI (updated 2026-12-27):** CI wiring is now a rule — see the 2026-12-27 entry and `CI.md`. `agent-browser` is still a global CLI on the author's machine, so `pnpm verify` gates agents, not pull requests; Playwright owns browser checks that must run in CI.
 - **First adopter:** ChristOnline — `pnpm verify`, `scripts/verify.mjs`, `docs/technical/feature-map.md`, and `pnpm check:design` for the rules that are cheaper to enforce than to describe. Life Portal conforms when its next UI change needs it, not as a retro-fit rewrite.
 
 ## 2026-12-10 — Effect is kept; Confect is not adopted

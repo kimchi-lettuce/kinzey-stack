@@ -19,7 +19,8 @@
     "./TOKENS.md": "./TOKENS.md",
     "./verify": "./src/verify/runner.mjs",
     "./CONVEX-BACKEND.md": "./CONVEX-BACKEND.md",
-    "./AUTH.md": "./AUTH.md"
+    "./AUTH.md": "./AUTH.md",
+    "./CI.md": "./CI.md"
   },
   "files": [
     "dist",

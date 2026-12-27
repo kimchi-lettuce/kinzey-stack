@@ -17,6 +17,7 @@ Currently applies to **christ-online** and **life-portal**.
 | `stack.json` | Canonical version set for every app |
 | `DECISIONS.md` | This stack's decision log |
 | `DESIGN.md` | Project-agnostic design principles + measurable standards (D1–D12) |
+| `CI.md` | Deploy + CI recipe: backend-first deploy, tests workflow, per-app checklist |
 
 ## What does not live here
 
