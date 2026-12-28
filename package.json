@@ -1,6 +1,6 @@
 {
   "name": "@kinzey/stack",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "The shared SolidJS + Convex application stack for Kinzey's apps.",
   "type": "module",
   "exports": {

@@ -52,6 +52,30 @@ export function resolveTheme(mode: ThemeMode, prefersDark: boolean): ResolvedThe
   return mode;
 }
 
+/** State of `follow()`'s one-time hydration; mutated across reactive runs. */
+export interface HydrationState {
+  hydrated: boolean;
+  localPick: boolean;
+}
+
+export type HydrationStep = "wait" | "skip" | "adopt";
+
+/**
+ * Should a server-stored value be adopted? Once only, and never over a pick the
+ * person already made in this session: a pick sets `localPick`, so the first
+ * stored value that arrives afterwards is a stale guess from another device or
+ * an earlier session, not a command. Later echoes of the session's own writes
+ * find `hydrated` already true. Pure, so the rule is tested without a browser.
+ */
+export function hydrationStep(
+  state: HydrationState,
+  value: ThemeMode | null | undefined,
+): HydrationStep {
+  if (state.hydrated || !value) return "wait";
+  state.hydrated = true;
+  return state.localPick ? "skip" : "adopt";
+}
+
 export interface ThemeOptions {
   /**
    * localStorage key for the local copy. One per app: two apps on one origin
@@ -75,10 +99,11 @@ export interface Theme {
   /** Pick an appearance: applied at once and remembered locally. */
   setMode: (mode: ThemeMode) => void;
   /**
-   * Follow a value stored on the server (e.g. a Convex preferences query). Call
-   * from a component body: once the stored value lands it wins over the local
-   * guess, and when it agrees with the current choice nothing happens — so
-   * picking a theme does not fight the query.
+   * Adopt the value stored on the server (e.g. a Convex preferences query) once
+   * it arrives, so a choice made on another device carries over. Call from a
+   * component body. Hydration happens a single time: later echoes of this
+   * session's own writes are ignored rather than fighting a newer local pick,
+   * and a pick made before the query answers is not overwritten.
    */
   follow: (stored: () => ThemeMode | null | undefined) => void;
   /** Stop listening to the OS and remove `data-theme` from <html>. */
@@ -148,12 +173,17 @@ export function createTheme(options: ThemeOptions): Theme {
     paint();
   };
 
+  const state: HydrationState = { hydrated: false, localPick: false };
+  const pickLocally = (next: ThemeMode) => {
+    state.localPick = true;
+    setMode(next);
+  };
+
   const follow = (stored: () => ThemeMode | null | undefined) => {
     createEffect(stored, (value) => {
-      // The apply phase is not a tracking scope; reading the current mode is a
-      // comparison, not a dependency.
+      // The apply phase is not a tracking scope.
       untrack(() => {
-        if (value && value !== mode()) setMode(value);
+        if (value && hydrationStep(state, value) === "adopt") setMode(value);
       });
     });
   };
@@ -165,5 +195,5 @@ export function createTheme(options: ThemeOptions): Theme {
     document.documentElement.style.removeProperty("color-scheme");
   };
 
-  return { mode, resolved, setMode, follow, dispose };
+  return { mode, resolved, setMode: pickLocally, follow, dispose };
 }

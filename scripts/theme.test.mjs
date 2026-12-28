@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   DEFAULT_THEME_MODE,
   THEME_MODES,
+  hydrationStep,
   createTheme,
   isThemeMode,
   normalizeThemeMode,
@@ -38,4 +39,16 @@ test("createTheme works without a DOM and remembers the chosen mode in memory on
   theme.setMode("bogus");
   assert.equal(theme.mode(), "system");
   theme.dispose();
+});
+
+test("follow hydrates once, honours an earlier pick and ignores echoes", () => {
+  const fresh = { hydrated: false, localPick: false };
+  assert.equal(hydrationStep(fresh, undefined), "wait");
+  assert.equal(hydrationStep(fresh, "dark"), "adopt");
+  assert.equal(hydrationStep(fresh, "light"), "wait");
+  assert.equal(hydrationStep(fresh, "dark"), "wait");
+
+  const picked = { hydrated: false, localPick: true };
+  assert.equal(hydrationStep(picked, "dark"), "skip");
+  assert.equal(hydrationStep(picked, "light"), "wait");
 });

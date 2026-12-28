@@ -151,8 +151,10 @@ so that is a values change, not a screen-by-screen migration.
   (`platform_preferences`: `userId`, `theme` as the closed union
   `light | dark | system`, `updatedAt`), a `getPreferences` query and a
   `setTheme` mutation that authenticate first and reject unknown values. The
-  local copy paints the first frame; the stored value wins once the query
-  lands, so the choice follows the person from laptop to phone.
+  local copy paints the first frame; `follow()` adopts the stored value once
+  the query lands, so the choice follows the person from laptop to phone — and
+  later echoes of the app's own writes are ignored rather than fighting a
+  newer local pick.
 
 ## Enforcement
 
