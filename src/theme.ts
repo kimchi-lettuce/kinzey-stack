@@ -138,8 +138,10 @@ export function createTheme(options: ThemeOptions): Theme {
     resolveTheme(mode(), prefersDark()),
   );
 
-  const paint = () => {
-    const value = resolveTheme(mode(), prefersDark());
+  // Takes the mode it should paint rather than reading the signal: Solid 2
+  // writes are queued, so `mode()` just after a write still returns the old value.
+  const paint = (next: ThemeMode) => {
+    const value = resolveTheme(next, prefersDark());
     setResolved(value);
     if (typeof document === "undefined") return;
     const root = document.documentElement;
@@ -158,11 +160,11 @@ export function createTheme(options: ThemeOptions): Theme {
 
   // First paint runs at creation, so importing the app's theme module before
   // render is enough for the first frame to be right.
-  paint();
+  paint(mode());
 
   const onSystemChange = () => {
     // Only matters while following the OS; an explicit choice wins.
-    if (mode() === "system") paint();
+    if (mode() === "system") paint("system");
   };
   media?.addEventListener("change", onSystemChange);
 
@@ -170,7 +172,7 @@ export function createTheme(options: ThemeOptions): Theme {
     const value = normalizeThemeMode(next);
     writeStored(value);
     setModeSignal(value);
-    paint();
+    paint(value);
   };
 
   const state: HydrationState = { hydrated: false, localPick: false };
