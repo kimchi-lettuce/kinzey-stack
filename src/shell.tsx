@@ -331,7 +331,7 @@ export function AppFrame(props: AppFrameProps) {
             class={props.tabbarClass}
             style={{
               "flex-shrink": 0,
-              "padding-bottom": "max(1.25rem, env(safe-area-inset-bottom))",
+              "padding-bottom": "max(1.5rem, calc(env(safe-area-inset-bottom) + 0.75rem))",
             }}
           >
             {tabbar()}
