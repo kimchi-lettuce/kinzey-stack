@@ -12,6 +12,7 @@ Currently applies to **christ-online** and **life-portal**.
 | `src/auth-client.ts` | Better Auth client + the cross-domain storage helper |
 | `src/convex-provider.tsx` | The app-level provider component |
 | `src/chart.tsx` | `Chart` — TanStack Charts in Solid 2, binding the framework-neutral DOM host |
+| `src/shell.tsx` | `AppFrame` — the signed-in viewport frame (safe-area header, one scroll root, in-flow bottom tab bar) and `PullToRefresh` |
 | `src/theme.ts` | `createTheme()` — light/dark/system appearance: mode resolution, `data-theme` + `color-scheme`, meta chrome, system listener, local first paint, `follow()` for a server-stored value |
 | `src/vite.config.ts` | `createViteConfig()` — the shared build pipeline |
 | `src/tsconfig.base.json` | Base compiler options |
@@ -26,7 +27,7 @@ Currently applies to **christ-online** and **life-portal**.
 
 - **Design token values or brand.** Each product owns its look. ChristOnline is warm paper and steel blue; Life Portal is dark navy and blue in dark mode, and its own light palette in light mode. The *names*, the appearance mechanism (`src/theme.ts`) and the guard (`scripts/check-tokens.mjs`) are shared; the values are not.
 - **Anything app-specific.** `convex/` schema and domains, routes, components, product docs.
-- **The UI components themselves.** The stack's choice of UI primitives is **Vercel UI SDK** (`@ui-sdk/solid` + `@ui-sdk/core`), styled with Tailwind, with styled starting points copied from the **shadcn.io Solid registry using the `ui-sdk` base**. Components are copied into each app's own files, so nothing UI lives in this package. Kobalte is *not* adopted (no agent control). See `DECISIONS.md` → "UI primitives are Vercel UI SDK" for the full reasoning, the `optimizeDeps.exclude` requirement, and the per-app agent bridge. `src/chart.tsx` is the exception that proves the rule: it carries no markup or styling, only the Solid 2 lifecycle binding TanStack does not ship yet.
+- **The UI components themselves.** The stack's choice of UI primitives is **Vercel UI SDK** (`@ui-sdk/solid` + `@ui-sdk/core`), styled with Tailwind, with styled starting points copied from the **shadcn.io Solid registry using the `ui-sdk` base**. Screen-level components (buttons, inputs, cards, dialogs) are copied into each app's own files and styled from that app's tokens; colour, border and responsive classes stay with the app. Kobalte is *not* adopted (no agent control). See `DECISIONS.md` → "UI primitives are Vercel UI SDK" for the full reasoning, the `optimizeDeps.exclude` requirement, and the per-app agent bridge. The exceptions are the framework-level pieces that carry no brand: `src/chart.tsx` (the Solid 2 lifecycle binding TanStack does not ship yet) and `src/shell.tsx` (`AppFrame` + `PullToRefresh` — platform layout/inset structure, with app-owned class props for appearance).
 
 ## Status
 

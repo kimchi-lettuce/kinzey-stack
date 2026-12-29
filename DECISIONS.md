@@ -2,6 +2,14 @@
 
 Dated decisions about the shared stack. Newest first. Same format as the app logs.
 
+## 2026-12-29 — The viewport shell frame and pull-to-refresh are stack mechanisms
+
+- **Decision:** `@kinzey/stack/shell` exports `AppFrame` and `PullToRefresh`. `AppFrame` owns the signed-in viewport structure: one `100dvh` flex column with a safe-area-aware `<header>` (`env(safe-area-inset-top)`), one scrollable `<main data-scroll-root>`, and an optional bottom bar whose wrapper carries `max(1.25rem, env(safe-area-inset-bottom))` in normal flow — never `position: fixed`. `PullToRefresh` hangs off that same scroll root and renders its indicator sticky inside it, so it is independent of header height; app colours/borders come through class props (`indicatorClass`, `headerClass`, `tabbarClass`, `class`). Apps opt into refresh with `onRefresh` and remount their route subtree (or reload when a newer build is waiting).
+- **Why:** both apps had the same two mobile-shell bugs independently: a `fixed` bottom bar that iOS standalone PWAs misplace and labels in the home-indicator area, and a pull-to-refresh gesture whose scroll-root lookup and safe-area offset were hand-coded in one app. The structure is identical (one scroll root, in-flow bars, platform insets) while the styling and navigation are product-owned; keeping it beside the app guarantees the next app repeats neither bug. Pull-to-refresh is a real mobile expectation, and the shared implementation ignores product-specific panels via `ignoreSelector` instead of hardcoding an app's chat id.
+- **Consequence:** `src/shell.tsx` uses inline structural styles for the frame (no Tailwind class names are relied on inside the package); app classes only decorate (`bg-page`, `border-edge`, `lg:hidden`, indicator bubble). ChristOnline adopts the frame + pull-to-refresh (with a keyed route remount); Life Portal replaces its local `PullToRefresh.tsx` and `_authed.tsx` layout with `AppFrame`, and marks its chat sheet `data-pull-to-refresh-ignore`.
+- **Considered and rejected:** copying the fix into ChristOnline only (the second copy is what the stack exists to remove); putting colour tokens or a full nav/tab-bar component in the stack (brand and navigation stay product-owned); a `fixed` tab bar with padding (keeps the iOS PWA misplacement bug); portal/fixed refresh indicator with a hardcoded header height (breaks when a header changes).
+- **Released:** `v0.5.0` (minor: new subpath export; no existing API changed).
+
 **The rule for what belongs here:** if a decision would change how any *other* app on this stack builds, it is a stack decision. Product decisions stay in their own repo and link here.
 
 ## 2026-12-28 — Appearance is a stack mechanism; reading a raw palette colour fails CI

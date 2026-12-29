@@ -1,6 +1,6 @@
 {
   "name": "@kinzey/stack",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "description": "The shared SolidJS + Convex application stack for Kinzey's apps.",
   "type": "module",
   "exports": {
@@ -22,7 +22,8 @@
     "./AUTH.md": "./AUTH.md",
     "./CI.md": "./CI.md",
     "./theme": "./src/theme.ts",
-    "./check-tokens": "./scripts/check-tokens.mjs"
+    "./check-tokens": "./scripts/check-tokens.mjs",
+    "./shell": "./src/shell.tsx"
   },
   "files": [
     "dist",
